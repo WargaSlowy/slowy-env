@@ -233,6 +233,9 @@ PanelWindow {
                     sourceComponent: Theme.state.bar.includes("power") ? root.parts.power : null
                     visible: !!sourceComponent
                 }
+                TrayPill {
+                    anchors.verticalCenter: parent.verticalCenter
+                }
             }
         }
 
@@ -386,6 +389,10 @@ PanelWindow {
                     anchors.horizontalCenter: parent.horizontalCenter
                     sourceComponent: Theme.state.bar.includes("power") ? root.parts.power : null
                     visible: !!sourceComponent
+                }
+                TrayPill {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    vert: true
                 }
             }
         }

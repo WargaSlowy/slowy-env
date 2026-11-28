@@ -268,6 +268,9 @@ PanelWindow {
                     HoverHandler { cursorShape: Qt.PointingHandCursor }
                     TapHandler { onTapped: root.powerClicked() }
                 }
+                TrayPill {
+                    anchors.verticalCenter: parent.verticalCenter
+                }
             }
         }
 
