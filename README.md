@@ -87,4 +87,9 @@ ln -s "$(pwd)/quickshell/slowy" ~/.config/quickshell/slowy
 
 ## Reference / inspiration
 
-This config is based on and inspired by [Nebelung-cloud/glyph-rice](https://github.com/Nebelung-cloud/glyph-rice)
+- This config is based on and inspired by [Nebelung-cloud/glyph-rice](https://github.com/Nebelung-cloud/glyph-rice)
+- Some bar called vdx are improved, which is base from ![diominvd/vdx](https://github.com/diominvd/vdx)
+- Colorscheme:
+    - [Everblush](https://github.com/everblush)
+    - [Aphelion from elenapan](https://github.com/elenapan/dotfiles)
+
