@@ -18,7 +18,8 @@ Wayland dotfiles with Quickshell.
 | ![greetings](.github/showcase/custom_greetings.png)  | ![config_settings](.github/showcase/config_settings.png)    |
 
 **wallpaper changer**
-![wallpaper_change](./github/showcase/wallpaper_changer.png)
+
+![wallpaper_change](.github/showcase/wallpaper_changer.png)
 
 ## Before you install
 
