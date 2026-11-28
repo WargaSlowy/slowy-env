@@ -2,6 +2,24 @@
 
 Wayland dotfiles with Quickshell.
 
+![bar_slowy_1.png](.github/showcase/bar_slowy_1.png)
+![vdx_slowy_1.png](.github/showcase/vdx_slowy_1.png)
+
+| launcher    | keybinding |
+| -------- | ------- |
+| ![launcher](.github/showcase/launcher_1.png)<br> three configuration of launcher | ![keybinding](.github/showcase/keybindings.png) |
+
+| notification    | widget |
+| -------- | ------- |
+| ![notification](.github/showcase/push_notification.png)  | ![pomodoro](.github/showcase/widget.png) |
+
+| greetings    | configuration settings |
+| -------- | ------- |
+| ![greetings](.github/showcase/custom_greetings.png)  | ![config_settings](.github/showcase/config_settings.png)    |
+
+**wallpaper changer**
+![wallpaper_change](./github/showcase/wallpaper_changer.png)
+
 ## Before you install
 
 Make sure you have these installed first:
