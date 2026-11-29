@@ -41,7 +41,7 @@ function qtMods(modifiers) {
 function qtKey(code, text) {
     if (code >= 0x41 && code <= 0x5a) return String.fromCharCode(code);
     if (code >= 0x30 && code <= 0x39) return String.fromCharCode(code);
-    if (code >= 0x01000030 && code <= 0x0100003b) return `F${code - 0x0100002f}`;
+    if (code >= 0x01000030 && code <= 0x01000057) return `F${code - 0x0100002f}`;
     if (code === 0x20) return "space";
     if (code === 0x2c) return "Comma";
     if (code === 0x2d) return "Minus";
@@ -66,7 +66,7 @@ function parseBinds(text) {
     try {
         const parsed = JSON.parse(text);
         return Array.isArray(parsed) ? parsed : [];
-    } catch {
+    } catch (e) {
         return [];
     }
 }

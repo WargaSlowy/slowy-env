@@ -47,14 +47,16 @@ Singleton {
                     root.readonlyRows = [];
                     return;
                 }
-                const editable = [], readonly = [];
+                const editable = [], readonly = [], seen = new Set();
                 root.allBinds = all;
                 for (const b of all) {
                     if (b.mouse || String(b.submap ?? "") !== "") continue;
                     const name = String(b.description ?? "");
                     if (name === "shell:launcherInterrupt" || name === "shell:launcherArm") continue;
-                    if (K.isEditable(b)) editable.push(b);
-                    else readonly.push({ label: name || K.decode(b.modmask, b.key), reason: name.startsWith("shell:") ? "launcher plumbing" : reasonOf(b) });
+                    if (K.isEditable(b)) {
+                        // one row per action: tap-Super and SUPER+Space both open launcher
+                        if (!seen.has(name)) { seen.add(name); editable.push(b); }
+                    } else readonly.push({ label: name || K.decode(b.modmask, b.key), reason: name.startsWith("shell:") ? "launcher plumbing" : reasonOf(b) });
                 }
                 root.liveBinds = editable;
                 root.readonlyRows = readonly;
