@@ -831,7 +831,8 @@ PanelWindow {
             k: 4
             caption: `windows · hyprland · gaps ${gIn.v} / ${gOut.v} · border ${bord.v} · rounding ${rnd.v}`
 
-            Row {
+            Flow {
+                width: parent.width
                 spacing: 40
 
                 Mini {
@@ -885,7 +886,8 @@ PanelWindow {
                 }
             }
 
-            Row {
+            Flow {
+                width: parent.width
                 spacing: 40
                 Dial { id: gIn; label: "gaps in"; to: 30; value: root.r.gapsIn; onMoved: v => { root.r.gapsIn = v; Theme.apply(); } }
                 Dial { id: gOut; label: "gaps out"; to: 60; value: root.r.gapsOut; onMoved: v => { root.r.gapsOut = v; Theme.apply(); } }
@@ -909,7 +911,8 @@ PanelWindow {
             readonly property int scaleIdx: { const v = em.scaleVal || 0; return v ? Math.max(0, Rules.scales.indexOf(String(v))) : 0; }
             caption: `display · ${monName.toLowerCase()} · ${em.refresh} hz`
 
-            Row {
+            Flow {
+                width: parent.width
                 spacing: 60
                 Column {
                     Pick {
@@ -928,7 +931,7 @@ PanelWindow {
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 22
                     Rectangle {
-                        width: 420
+                        width: Math.min(420, parent.width)
                         height: 262
                         radius: 24
                         color: Theme.bg
@@ -949,7 +952,8 @@ PanelWindow {
                     Lb { text: "logical pixels" }
                 }
             }
-            Row {
+            Flow {
+                width: parent.width
                 spacing: 24
                 Pick { label: "scale"; opts: Rules.scales; cur: disp.scaleIdx; onPicked: i => Rules.setMonScale(disp.monName, i) }
                 Pick {
@@ -1247,6 +1251,8 @@ PanelWindow {
 
     // section on the right: only the selected one is visible (Tab visits only visible ones), appears from bottom to top.
     // A page scrolls when its controls outgrow the stage; short pages keep their natural height.
+    // Convention: settings pages are responsive. Use Flow { width: parent.width } for wrap groups,
+    // cap fixed widths with Math.min(desired, parent.width), and let Page/Flickable handle overflow.
     component Page: Item {
         id: pageRoot
         required property int k
@@ -1308,7 +1314,7 @@ PanelWindow {
         // preview is 0.4 scale of the home clock, so the lower text shifts by the same factor as Home's textDrop
         readonly property real textDrop: Math.max(0, Theme.state.clockSize - 300) * 0.48
         default property alias content: inner.data
-        width: 760
+        width: Math.min(760, parent.width)
         height: 475 * fit
         radius: 24 * fit
         color: Theme.bg
