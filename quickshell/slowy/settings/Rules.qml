@@ -119,7 +119,9 @@ Singleton {
         if (!mode) { w = m.w; h = m.h; mode = modes.find(x => x.w === w && x.h === h) || { w, h, rates: m.rates }; }
         const rates = mode.rates.length ? mode.rates : m.rates;
         const wantHz = +cfg.refresh || 0;
-        const refresh = rates.length ? rates.reduce((a, b) => Math.abs(b - wantHz) < Math.abs(a - wantHz) ? b : a, rates[0]) : 60;
+        const refresh = !rates.length ? 60
+            : wantHz > 0 ? rates.reduce((a, b) => Math.abs(b - wantHz) < Math.abs(a - wantHz) ? b : a, rates[0])
+            : rates[rates.length - 1]; // no explicit config: keep highest/native, don't degrade
         const scaleVal = +cfg.scale || 0;
         return { name, w, h, scale: scaleVal || m.scale || 1, rates, refresh, scaleVal };
     }
@@ -173,7 +175,7 @@ Singleton {
     }
     function applyMonitors() {
         if (!mons.length) { monWanted = true; return; }
-        for (const m of mons) monitor(m.name);
+        for (const m of mons) if (monCfg(m.name)) monitor(m.name); // don't force unconfigured monitors
     }
 
     // auto: hypr chooses the scale; the resulting one is learned by rereading the monitors
