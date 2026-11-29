@@ -961,30 +961,27 @@ PanelWindow {
                     Lb { text: "logical pixels" }
                 }
 
-                Column {
-                    width: Math.min(420, parent.width)
-                    spacing: 16
-                    SettingRow {
-                        label: "resolution & scale"
-                        Pick { label: "scale"; opts: Rules.scales; cur: disp.scaleIdx; onPicked: i => Rules.setMonScale(disp.monName, i) }
-                        Drop {
-                            label: "res"
-                            opts: disp.resOpts.length ? disp.resOpts.map(r => r.w + "x" + r.h) : ["--"]
-                            cur: disp.resIdx
-                            onPicked: i => {
-                                const r = disp.resOpts[i]; if (!r) return;
-                                const hz = Rules.ratesFor(disp.monName, r.w, r.h);
-                                const pick = hz.indexOf(disp.em.refresh) >= 0 ? disp.em.refresh : hz[hz.length - 1];
-                                Rules.setMonMode(disp.monName, r.w, r.h, pick);
-                            }
-                        }
-                        Pick {
-                            label: "hz"
-                            opts: disp.hzOpts.length ? disp.hzOpts.map(String) : ["--"]
-                            cur: disp.hzIdx
-                            onPicked: i => { const hz = disp.hzOpts[i]; if (hz) Rules.setMonMode(disp.monName, disp.em.w, disp.em.h, hz); }
-                        }
+            }
+
+            SettingRow {
+                label: "resolution & scale"
+                Pick { label: "scale"; opts: Rules.scales; cur: disp.scaleIdx; onPicked: i => Rules.setMonScale(disp.monName, i) }
+                Drop {
+                    label: "res"
+                    opts: disp.resOpts.length ? disp.resOpts.map(r => r.w + "x" + r.h) : ["--"]
+                    cur: disp.resIdx
+                    onPicked: i => {
+                        const r = disp.resOpts[i]; if (!r) return;
+                        const hz = Rules.ratesFor(disp.monName, r.w, r.h);
+                        const pick = hz.indexOf(disp.em.refresh) >= 0 ? disp.em.refresh : hz[hz.length - 1];
+                        Rules.setMonMode(disp.monName, r.w, r.h, pick);
                     }
+                }
+                Pick {
+                    label: "hz"
+                    opts: disp.hzOpts.length ? disp.hzOpts.map(String) : ["--"]
+                    cur: disp.hzIdx
+                    onPicked: i => { const hz = disp.hzOpts[i]; if (hz) Rules.setMonMode(disp.monName, disp.em.w, disp.em.h, hz); }
                 }
             }
 
@@ -1302,7 +1299,7 @@ PanelWindow {
 
             Item {
                 visible: sr.label !== ""
-                width: Math.min(180, parent.width)
+                width: Math.min(150, parent.width)
                 height: Math.max(28, lbl.implicitHeight)
                 Lb {
                     id: lbl
@@ -1317,7 +1314,7 @@ PanelWindow {
 
             Flow {
                 id: body
-                width: sr.label !== "" && parent.width >= 460 ? parent.width - Math.min(180, parent.width) - 10 : parent.width
+                width: sr.label !== "" && parent.width >= 360 ? parent.width - Math.min(150, parent.width) - 10 : parent.width
                 spacing: 10
             }
         }
