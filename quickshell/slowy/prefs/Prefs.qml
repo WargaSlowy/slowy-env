@@ -960,7 +960,7 @@ PanelWindow {
                 width: parent.width
                 spacing: 24
                 Pick { label: "scale"; opts: Rules.scales; cur: disp.scaleIdx; onPicked: i => Rules.setMonScale(disp.monName, i) }
-                Pick {
+                Drop {
                     label: "res"
                     opts: disp.resOpts.length ? disp.resOpts.map(r => r.w + "x" + r.h) : ["--"]
                     cur: disp.resIdx
