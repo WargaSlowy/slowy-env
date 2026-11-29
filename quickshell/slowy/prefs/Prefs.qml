@@ -295,7 +295,8 @@ PanelWindow {
                 cur = Theme.state.widgets.indexOf(id);
             }
 
-            Row {
+            Flow {
+                width: parent.width
                 spacing: 60
 
                 Item {
@@ -378,7 +379,8 @@ PanelWindow {
             readonly property real at: Math.max(10, Math.min(10 + (Theme.state.deck.length - 1) * 104, 10 + from * 104 + dx))
             readonly property int to: Math.round((at - 10) / 104)
 
-            Row {
+            Flow {
+                width: parent.width
                 spacing: 40
 
                 Mini {
@@ -701,10 +703,12 @@ PanelWindow {
             property bool dim: false // colon is dimmed
             Timer { running: look.visible && root.visible && Theme.state.blink; interval: 500; repeat: true; onTriggered: look.dim = !look.dim }
 
-            Row {
+            Flow {
+                width: parent.width
                 spacing: 40
 
                 Mini {
+                    width: Math.min(760, parent.width)
                     Row {
                         visible: Theme.state.showHomeClock
                         x: 60
@@ -757,7 +761,8 @@ PanelWindow {
             }
 
             // clock size and the three home text groups; each font opens a full-name list above the control
-            Row {
+            Flow {
+                width: parent.width
                 spacing: 20
                 z: 1
                 FontPick {
@@ -788,7 +793,7 @@ PanelWindow {
 
             // name in the greeting; empty means $USER
             Rectangle {
-                width: 760
+                width: Math.min(760, parent.width)
                 height: 72
                 radius: 36
                 color: Theme.s2
@@ -889,13 +894,20 @@ PanelWindow {
             }
         }
 
-        // ---- DISPLAY: monitor picker, brightness as a large ring, screen as dots, with scale dots larger and sparser ----
+        // ---- DISPLAY: per-monitor resolution+scale, brightness/night light global ----
         Page {
             id: disp
             k: 5
             property int monIdx: 0
-            readonly property var mon: Quickshell.screens[monIdx]
-            caption: `display · ${mon.name.toLowerCase()} · ${Rules.hz} hz`
+            readonly property var screen: Quickshell.screens[monIdx]
+            readonly property string monName: screen ? screen.name : ""
+            readonly property var em: Rules.effectiveMon(monName)
+            readonly property var resOpts: Rules.resolutions(monName)
+            readonly property int resIdx: Math.max(0, resOpts.findIndex(r => r.w === em.w && r.h === em.h))
+            readonly property var hzOpts: Rules.ratesFor(monName, em.w, em.h)
+            readonly property int hzIdx: Math.max(0, hzOpts.indexOf(em.refresh))
+            readonly property int scaleIdx: { const v = em.scaleVal || 0; return v ? Math.max(0, Rules.scales.indexOf(String(v))) : 0; }
+            caption: `display · ${monName.toLowerCase()} · ${em.refresh} hz`
 
             Row {
                 spacing: 60
@@ -922,7 +934,7 @@ PanelWindow {
                         color: Theme.bg
                         border { width: 1; color: Theme.s3 }
                         Image {
-                            readonly property real p: 5 * Rules.scale
+                            readonly property real p: 5 * (em.scale || 1)
                             anchors { fill: parent; margins: 14 }
                             fillMode: Image.Tile
                             source: "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${p}" height="${p}"><circle cx="${p / 2}" cy="${p / 2}" r="${p * 0.2}" fill="#${Theme.hex(Theme.mute)}"/></svg>`)
@@ -930,17 +942,33 @@ PanelWindow {
                     }
                     Row {
                         spacing: 14
-                        Num { id: resW; text: Rules.mon.w ? Math.round(Rules.mon.w / Math.max(Rules.scale, 1)) : "--"; font.pixelSize: 72 }
+                        Num { id: resW; text: em.w ? Math.round(em.w / Math.max(em.scale, 1)) : "--"; font.pixelSize: 72 }
                         Num { anchors.baseline: resW.baseline; text: "×"; font.pixelSize: 40; color: Theme.mute }
-                        Num { anchors.baseline: resW.baseline; text: Rules.mon.h ? Math.round(Rules.mon.h / Math.max(Rules.scale, 1)) : "--"; font.pixelSize: 72 }
+                        Num { anchors.baseline: resW.baseline; text: em.h ? Math.round(em.h / Math.max(em.scale, 1)) : "--"; font.pixelSize: 72 }
                     }
                     Lb { text: "logical pixels" }
                 }
             }
             Row {
                 spacing: 24
-                Pick { label: "scale"; opts: Rules.scales; cur: Rules.scaleIdx; onPicked: i => Rules.setScale(i) }
-                Pick { label: "hz"; opts: Rules.rates.map(String); cur: Rules.rates.indexOf(Rules.refreshHz); onPicked: i => { root.r.refresh = Rules.rates[i]; Rules.monitor(); } }
+                Pick { label: "scale"; opts: Rules.scales; cur: disp.scaleIdx; onPicked: i => Rules.setMonScale(disp.monName, i) }
+                Pick {
+                    label: "res"
+                    opts: disp.resOpts.length ? disp.resOpts.map(r => r.w + "x" + r.h) : ["--"]
+                    cur: disp.resIdx
+                    onPicked: i => {
+                        const r = disp.resOpts[i]; if (!r) return;
+                        const hz = Rules.ratesFor(disp.monName, r.w, r.h);
+                        const pick = hz.indexOf(disp.em.refresh) >= 0 ? disp.em.refresh : hz[hz.length - 1];
+                        Rules.setMonMode(disp.monName, r.w, r.h, pick);
+                    }
+                }
+                Pick {
+                    label: "hz"
+                    opts: disp.hzOpts.length ? disp.hzOpts.map(String) : ["--"]
+                    cur: disp.hzIdx
+                    onPicked: i => { const hz = disp.hzOpts[i]; if (hz) Rules.setMonMode(disp.monName, disp.em.w, disp.em.h, hz); }
+                }
             }
             Row {
                 spacing: 40
@@ -1223,9 +1251,9 @@ PanelWindow {
         id: pageRoot
         required property int k
         property string caption
-        x: 800
-        width: 1100
-        height: Math.min(content.implicitHeight, Math.max(280, stage.height - 220))
+        x: Math.max(560, Math.min(800, stage.width - 1160))
+        width: Math.min(1100, stage.width - x - 40)
+        height: Math.min(content.implicitHeight + 20, stage.height - 120)
         anchors.verticalCenter: parent.verticalCenter
         anchors.verticalCenterOffset: visible ? 0 : 24
         visible: root.sel === k
@@ -1239,11 +1267,12 @@ PanelWindow {
             clip: true
             boundsBehavior: Flickable.StopAtBounds
             contentWidth: content.width
-            contentHeight: content.implicitHeight
+            contentHeight: content.implicitHeight + 20
             Column {
                 id: content
-                width: pageRoot.width - 10
+                width: flick.width - 12
                 spacing: 28
+                bottomPadding: 20
                 Lb { text: pageRoot.caption }
             }
         }
@@ -1273,22 +1302,34 @@ PanelWindow {
 
     // screen in miniature 16:10: wallpaper (dot grid, if enabled) and bar; k is logical screen px in design px
     component Mini: Rectangle {
-        readonly property real k: width / ((Rules.mon.w || 2880) / Math.max(Rules.scale, 1))
+        id: mini
+        readonly property real fit: width / 760
+        readonly property real k: 760 / ((Rules.mon.w || 2880) / Math.max(Rules.scale, 1))
         // preview is 0.4 scale of the home clock, so the lower text shifts by the same factor as Home's textDrop
         readonly property real textDrop: Math.max(0, Theme.state.clockSize - 300) * 0.48
+        default property alias content: inner.data
         width: 760
-        height: 475
-        radius: 24
+        height: 475 * fit
+        radius: 24 * fit
         color: Theme.bg
         border { width: 1; color: Theme.s3 }
-        Rectangle {
-            x: 14 * parent.k
-            y: 14 * parent.k
-            width: 64 * parent.k
-            height: parent.height - 28 * parent.k
-            radius: width / 2
-            color: Theme.s1
-            border { width: 1; color: Theme.s2 }
+        clip: true
+        Item {
+            id: inner
+            readonly property real textDrop: mini.textDrop
+            width: 760
+            height: 475
+            scale: mini.fit
+            transformOrigin: Item.TopLeft
+            Rectangle {
+                x: 14 * mini.k
+                y: 14 * mini.k
+                width: 64 * mini.k
+                height: 475 - 28 * mini.k
+                radius: width / 2
+                color: Theme.s1
+                border { width: 1; color: Theme.s2 }
+            }
         }
     }
 
