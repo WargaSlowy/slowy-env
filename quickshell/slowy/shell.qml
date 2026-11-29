@@ -84,6 +84,7 @@ ShellRoot {
         Rules.input();
         Rules.motion();
         Theme.apply();
+        Keybinds.applyAll();
     }
     Connections {
         target: Hyprland
