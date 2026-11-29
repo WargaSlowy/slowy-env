@@ -918,7 +918,7 @@ PanelWindow {
             SettingRow {
                 label: "monitor"
                 Pick {
-                    label: "monitor"
+                    label: ""
                     opts: Quickshell.screens.map(s => s.name)
                     cur: disp.monIdx
                     onPicked: i => { disp.monIdx = i }
@@ -983,13 +983,13 @@ PanelWindow {
             SettingRow {
                 visible: Sys.hasBri
                 label: "brightness"
-                Dial { size: 220; n: 48; live: true; label: "brightness"; value: Math.round(Sys.bri * 100); onMoved: v => Sys.setBri(v / 100) }
+                Dial { size: 220; n: 48; live: true; label: "level"; value: Math.round(Sys.bri * 100); onMoved: v => Sys.setBri(v / 100) }
                 Pick { label: "step"; opts: ["2.5%", "5%", "10%"]; cur: [40, 20, 10].indexOf(Theme.state.briSteps); onPicked: i => Theme.state.briSteps = [40, 20, 10][i] }
             }
 
             SettingRow {
                 label: "night light"
-                Toggle { text: "night light"; on: Sys.night; onFlip: Sys.toggleNight() }
+                Toggle { text: "enabled"; on: Sys.night; onFlip: Sys.toggleNight() }
                 Dial { label: "warmth · k"; from: 2500; to: 6500; step: 100; value: root.r.warmth; onMoved: v => { root.r.warmth = v; if (root.r.night) Rules.night(); } }
             }
         }
@@ -1266,16 +1266,58 @@ PanelWindow {
     // A page scrolls when its controls outgrow the stage; short pages keep their natural height.
     // Convention: settings pages are responsive. Use Flow { width: parent.width } for wrap groups,
     // cap fixed widths with Math.min(desired, parent.width), and let Page/Flickable handle overflow.
-    component SettingRow: Column {
+    // table-like setting row: label | controls, wraps on narrow width
+    component SettingRow: Item {
         id: sr
         property string label: ""
         property string hint: ""
         default property alias content: body.data
         width: parent.width
-        spacing: 8
-        Lb { visible: sr.label !== ""; text: sr.label; color: Theme.grey; px: 11 }
-        Flow { id: body; width: parent.width; spacing: 16 }
-        Lb { visible: sr.hint !== ""; text: sr.hint; color: Theme.mute; px: 10 }
+        implicitHeight: row.y + row.implicitHeight + (hintLbl.visible ? hintLbl.implicitHeight + 8 : 0) + 12
+
+        Rectangle {
+            anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+            height: 1
+            color: Theme.s2
+        }
+
+        Flow {
+            id: row
+            width: parent.width
+            y: 12
+            spacing: 16
+
+            Item {
+                visible: sr.label !== ""
+                width: Math.min(220, parent.width)
+                height: Math.max(32, lbl.implicitHeight)
+                Lb {
+                    id: lbl
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width
+                    text: sr.label
+                    color: Theme.grey
+                    px: 11
+                    wrapMode: Text.WordWrap
+                }
+            }
+
+            Flow {
+                id: body
+                width: sr.label !== "" && parent.width >= 500 ? parent.width - Math.min(220, parent.width) - 16 : parent.width
+                spacing: 16
+            }
+        }
+
+        Lb {
+            id: hintLbl
+            visible: sr.hint !== ""
+            y: row.y + row.implicitHeight + 4
+            width: parent.width
+            text: sr.hint
+            color: Theme.mute
+            px: 10
+        }
     }
 
     component Page: Item {
