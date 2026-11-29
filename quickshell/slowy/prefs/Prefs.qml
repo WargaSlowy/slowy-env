@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Services.UPower
 import Quickshell.Wayland
@@ -41,6 +42,9 @@ PanelWindow {
     property real t: shown ? 1 : 0
     Behavior on t { NumberAnimation { duration: Theme.t; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.glide } }
     function open() {
+        const name = Hyprland.focusedMonitor?.name;
+        const i = Quickshell.screens.findIndex(s => s.name === name);
+        if (i >= 0) disp.monIdx = i;
         shown = true;
         stage.forceActiveFocus();
     }
