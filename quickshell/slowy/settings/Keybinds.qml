@@ -97,7 +97,8 @@ Singleton {
 
     function restoreLines(o) {
         const unbinds = o.previousTo ? [K.unbindStmt(o.previousTo)] : [];
-        return unbinds.concat([K.unbindStmt(o.to), K.unbindStmt(o.from), bindLines(o.from, o.lua, o.flags)], siblingLines(o.sourceSiblings));
+        // hl.unbind is chord-wide: restore siblings of every chord this override touched
+        return unbinds.concat([K.unbindStmt(o.to), K.unbindStmt(o.from), bindLines(o.from, o.lua, o.flags)], siblingLines(o.sourceSiblings), siblingLines(o.targetSiblings));
     }
 
     function set(id, to) {
@@ -109,6 +110,7 @@ Singleton {
         }
         const existing = adapter.overrides[id];
         const from = existing?.from ?? K.decode(bind.modmask, bind.key);
+        const carried = existing ? [...new Set([...(existing.sourceSiblings ?? []), ...(existing.targetSiblings ?? [])])] : K.siblingsOf(root.allBinds, from, id);
         const all = Object.assign({}, adapter.overrides);
         all[id] = {
             from: from,
@@ -116,7 +118,7 @@ Singleton {
             previousTo: existing?.to ?? null,
             lua: existing?.lua ?? K.luaFor(bind),
             flags: existing?.flags ?? K.flagsFor(bind),
-            sourceSiblings: existing?.sourceSiblings ?? K.siblingsOf(root.allBinds, from, id),
+            sourceSiblings: carried,
             targetSiblings: K.siblingsOf(root.allBinds, to, id)
         };
         adapter.overrides = all;
