@@ -915,27 +915,24 @@ PanelWindow {
             readonly property int scaleIdx: { const v = em.scaleVal || 0; return v ? Math.max(0, Rules.scales.indexOf(String(v))) : 0; }
             caption: `display · ${monName.toLowerCase()} · ${em.refresh} hz`
 
+            SettingRow {
+                label: "monitor"
+                Pick {
+                    label: "monitor"
+                    opts: Quickshell.screens.map(s => s.name)
+                    cur: disp.monIdx
+                    onPicked: i => { disp.monIdx = i }
+                }
+            }
+
             Flow {
                 width: parent.width
-                spacing: 60
+                spacing: 40
                 Column {
-                    Pick {
-                        label: "monitor"
-                        opts: Quickshell.screens.map(s => s.name)
-                        cur: disp.monIdx
-                        onPicked: i => { disp.monIdx = i }
-                    }
-                    visible: Sys.hasBri
-                    spacing: 22
-                    Dial { anchors.horizontalCenter: parent.horizontalCenter; size: 340; n: 60; live: true; label: "brightness"; value: Math.round(Sys.bri * 100); onMoved: v => Sys.setBri(v / 100) }
-                    // brightness key step: divisions per scale (Backlight.steps)
-                    Pick { anchors.horizontalCenter: parent.horizontalCenter; label: "step"; opts: ["2.5%", "5%", "10%"]; cur: [40, 20, 10].indexOf(Theme.state.briSteps); onPicked: i => Theme.state.briSteps = [40, 20, 10][i] }
-                }
-                Column {
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: 22
+                    width: Math.min(420, parent.width)
+                    spacing: 12
                     Rectangle {
-                        width: Math.min(420, parent.width)
+                        width: parent.width
                         height: 262
                         radius: 24
                         color: Theme.bg
@@ -955,32 +952,44 @@ PanelWindow {
                     }
                     Lb { text: "logical pixels" }
                 }
-            }
-            Flow {
-                width: parent.width
-                spacing: 24
-                Pick { label: "scale"; opts: Rules.scales; cur: disp.scaleIdx; onPicked: i => Rules.setMonScale(disp.monName, i) }
-                Drop {
-                    label: "res"
-                    opts: disp.resOpts.length ? disp.resOpts.map(r => r.w + "x" + r.h) : ["--"]
-                    cur: disp.resIdx
-                    onPicked: i => {
-                        const r = disp.resOpts[i]; if (!r) return;
-                        const hz = Rules.ratesFor(disp.monName, r.w, r.h);
-                        const pick = hz.indexOf(disp.em.refresh) >= 0 ? disp.em.refresh : hz[hz.length - 1];
-                        Rules.setMonMode(disp.monName, r.w, r.h, pick);
+
+                Column {
+                    width: Math.min(420, parent.width)
+                    spacing: 16
+                    SettingRow {
+                        label: "resolution & scale"
+                        Pick { label: "scale"; opts: Rules.scales; cur: disp.scaleIdx; onPicked: i => Rules.setMonScale(disp.monName, i) }
+                        Drop {
+                            label: "res"
+                            opts: disp.resOpts.length ? disp.resOpts.map(r => r.w + "x" + r.h) : ["--"]
+                            cur: disp.resIdx
+                            onPicked: i => {
+                                const r = disp.resOpts[i]; if (!r) return;
+                                const hz = Rules.ratesFor(disp.monName, r.w, r.h);
+                                const pick = hz.indexOf(disp.em.refresh) >= 0 ? disp.em.refresh : hz[hz.length - 1];
+                                Rules.setMonMode(disp.monName, r.w, r.h, pick);
+                            }
+                        }
+                        Pick {
+                            label: "hz"
+                            opts: disp.hzOpts.length ? disp.hzOpts.map(String) : ["--"]
+                            cur: disp.hzIdx
+                            onPicked: i => { const hz = disp.hzOpts[i]; if (hz) Rules.setMonMode(disp.monName, disp.em.w, disp.em.h, hz); }
+                        }
                     }
                 }
-                Pick {
-                    label: "hz"
-                    opts: disp.hzOpts.length ? disp.hzOpts.map(String) : ["--"]
-                    cur: disp.hzIdx
-                    onPicked: i => { const hz = disp.hzOpts[i]; if (hz) Rules.setMonMode(disp.monName, disp.em.w, disp.em.h, hz); }
-                }
             }
-            Row {
-                spacing: 40
-                Toggle { anchors.verticalCenter: parent.verticalCenter; text: "night light"; on: Sys.night; onFlip: Sys.toggleNight() }
+
+            SettingRow {
+                visible: Sys.hasBri
+                label: "brightness"
+                Dial { size: 220; n: 48; live: true; label: "brightness"; value: Math.round(Sys.bri * 100); onMoved: v => Sys.setBri(v / 100) }
+                Pick { label: "step"; opts: ["2.5%", "5%", "10%"]; cur: [40, 20, 10].indexOf(Theme.state.briSteps); onPicked: i => Theme.state.briSteps = [40, 20, 10][i] }
+            }
+
+            SettingRow {
+                label: "night light"
+                Toggle { text: "night light"; on: Sys.night; onFlip: Sys.toggleNight() }
                 Dial { label: "warmth · k"; from: 2500; to: 6500; step: 100; value: root.r.warmth; onMoved: v => { root.r.warmth = v; if (root.r.night) Rules.night(); } }
             }
         }
@@ -1257,6 +1266,18 @@ PanelWindow {
     // A page scrolls when its controls outgrow the stage; short pages keep their natural height.
     // Convention: settings pages are responsive. Use Flow { width: parent.width } for wrap groups,
     // cap fixed widths with Math.min(desired, parent.width), and let Page/Flickable handle overflow.
+    component SettingRow: Column {
+        id: sr
+        property string label: ""
+        property string hint: ""
+        default property alias content: body.data
+        width: parent.width
+        spacing: 8
+        Lb { visible: sr.label !== ""; text: sr.label; color: Theme.grey; px: 11 }
+        Flow { id: body; width: parent.width; spacing: 16 }
+        Lb { visible: sr.hint !== ""; text: sr.hint; color: Theme.mute; px: 10 }
+    }
+
     component Page: Item {
         id: pageRoot
         required property int k
