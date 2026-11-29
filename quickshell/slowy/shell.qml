@@ -80,7 +80,7 @@ ShellRoot {
     // changes), hyprctl reload, and it restores variables.lua defaults: demonshot borders, monitor, input, animations. We apply
     // ours again. hyprctl eval configreloaded is not sent, so there is no loop. Night light and hypridle are separate processes, reload does not touch them
     function hypr() {
-        Rules.monitor();
+        Rules.applyMonitors();
         Rules.input();
         Rules.motion();
         Theme.apply();

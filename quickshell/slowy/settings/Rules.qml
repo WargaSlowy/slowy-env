@@ -45,6 +45,7 @@ Singleton {
             // Display
             property real monScale: 0      // 0 means auto, hypr decides
             property int refresh: 120
+            property var monitors: ({})    // per-monitor: { "eDP-1": { scale: 0, refresh: 120 } }
             property int brightness: 62
             property bool night: false
             property int warmth: 4300
@@ -90,40 +91,111 @@ Singleton {
 
     function hypr(lua) { Quickshell.execDetached(["hyprctl", "eval", lua]); }
 
-    // monitor is not hardcoded, as in caelestia: from hyprctl monitors, the built-in one (eDP), or the first if absent; native mode is the largest
-    // of its modes, rates are those of the native one. ponytail: settings for one screen, the rest via a line in hyprland.lua
-    property var mon: ({ name: "", w: 0, h: 0, scale: 1, rates: [] })
-    property bool monWanted: false // monitor() was called before the hyprctl response arrived
+    // monitors: all outputs from hyprctl, per-monitor config in store.monitors[name] = { w,h,refresh,scale }.
+    // w/h 0 means native; scale 0 means auto. Disconnected monitor configs persist and apply when they appear.
+    property var mons: []
+    property string primaryName: ""
+    property bool monWanted: false
+    readonly property var mon: effectiveMon(primaryName) // compat: primary monitor view
+
+    function monInfo(name) { return mons.find(m => m.name === name) || null; }
+    function monCfg(name) { return ((store.monitors || {})[name]) || null; }
+    function resolutions(name) {
+        const m = monInfo(name);
+        return m ? m.modes.map(x => ({ w: x.w, h: x.h })) : [];
+    }
+    function ratesFor(name, w, h) {
+        const m = monInfo(name);
+        const mode = m ? m.modes.find(x => x.w === w && x.h === h) : null;
+        return (mode && mode.rates) ? mode.rates : (m && m.rates ? m.rates : [60, 120]);
+    }
+    function effectiveMon(name) {
+        const m = monInfo(name);
+        if (!m) return { name: name || "", w: 0, h: 0, scale: 1, rates: [60, 120], refresh: 60, scaleVal: 0 };
+        const cfg = monCfg(name) || {};
+        const modes = m.modes;
+        let w = +cfg.w || 0, h = +cfg.h || 0;
+        let mode = modes.find(x => x.w === w && x.h === h);
+        if (!mode) { w = m.w; h = m.h; mode = modes.find(x => x.w === w && x.h === h) || { w, h, rates: m.rates }; }
+        const rates = mode.rates.length ? mode.rates : m.rates;
+        const wantHz = +cfg.refresh || 0;
+        const refresh = rates.length ? rates.reduce((a, b) => Math.abs(b - wantHz) < Math.abs(a - wantHz) ? b : a, rates[0]) : 60;
+        const scaleVal = +cfg.scale || 0;
+        return { name, w, h, scale: scaleVal || m.scale || 1, rates, refresh, scaleVal };
+    }
+    function writeMon(name, patch) {
+        const all = Object.assign({}, store.monitors || {});
+        const cur = Object.assign({ w: 0, h: 0, refresh: 120, scale: 0 }, all[name] || {});
+        all[name] = Object.assign(cur, patch);
+        store.monitors = all;
+    }
+
     Process {
         id: monProc
         running: true
         command: ["hyprctl", "monitors", "-j"]
         stdout: StdioCollector {
             onStreamFinished: {
-                const all = JSON.parse(text), m = all.find(x => x.name.startsWith("eDP")) ?? all[0];
-                if (!m) return;
-                const modes = m.availableModes.map(s => /(\d+)x(\d+)@([\d.]+)/.exec(s)).filter(Boolean).map(r => [+r[1], +r[2], Math.round(+r[3])]);
-                const [w, h] = modes.reduce((a, b) => b[0] * b[1] > a[0] * a[1] ? b : a, [m.width, m.height]);
-                const rates = [...new Set(modes.filter(r => r[0] === w && r[1] === h).map(r => r[2]))].sort((a, b) => a - b);
-                root.mon = { name: m.name, w, h, scale: m.scale, rates: rates.length ? rates : [Math.round(m.refreshRate)] };
-                if (root.monWanted) root.monitor();
+                let all = [];
+                try { all = JSON.parse(text); } catch (e) { return; }
+                const mons = all.map(m => {
+                    const modes = m.availableModes.map(s => /(\d+)x(\d+)@([\d.]+)/.exec(s)).filter(Boolean).map(r => [+r[1], +r[2], Math.round(+r[3])]);
+                    const [w, h] = modes.reduce((a, b) => b[0] * b[1] > a[0] * a[1] ? b : a, [m.width, m.height]);
+                    const byRes = {};
+                    for (const [mw, mh, hz] of modes) {
+                        const k = mw + "x" + mh;
+                        if (!byRes[k]) byRes[k] = { w: mw, h: mh, rates: [] };
+                        byRes[k].rates.push(hz);
+                    }
+                    const resModes = Object.values(byRes).map(x => ({ w: x.w, h: x.h, rates: [...new Set(x.rates)].sort((a, b) => a - b) }))
+                        .sort((a, b) => (b.w * b.h - a.w * a.h) || (b.w - a.w));
+                    const rates = [...new Set(modes.filter(r => r[0] === w && r[1] === h).map(r => r[2]))].sort((a, b) => a - b);
+                    return { name: m.name, w, h, scale: m.scale, rates: rates.length ? rates : [Math.round(m.refreshRate)], modes: resModes.length ? resModes : [{ w, h, rates: rates.length ? rates : [Math.round(m.refreshRate)] }] };
+                });
+                root.mons = mons;
+                const primary = mons.find(x => x.name.startsWith("eDP")) || mons[0];
+                root.primaryName = primary ? primary.name : "";
+                root.seedLegacy();
+                if (root.monWanted) { root.monWanted = false; root.applyMonitors(); }
+                else root.applySaved();
             }
         }
     }
+    function seedLegacy() {
+        if (!primaryName) return;
+        const has = store.monitors && Object.keys(store.monitors).length > 0;
+        if (has) return;
+        if (!store.monScale && !store.refresh) return;
+        writeMon(primaryName, { w: 0, h: 0, refresh: store.refresh || 120, scale: store.monScale || 0 });
+    }
+    function applySaved() {
+        for (const m of mons) if (monCfg(m.name)) monitor(m.name);
+    }
+    function applyMonitors() {
+        if (!mons.length) { monWanted = true; return; }
+        for (const m of mons) monitor(m.name);
+    }
+
     // auto: hypr chooses the scale; the resulting one is learned by rereading the monitors
     Timer { id: monReread; interval: 500; onTriggered: monProc.running = true }
-    function monitor() {
-        if (!mon.name) { monWanted = true; return; }
-        monWanted = false;
-        hypr(`hl.monitor({ output = "${mon.name}", mode = "${mon.w}x${mon.h}@${hz}", position = "auto", scale = ${store.monScale || '"auto"'} })`);
+    function monitor(name) {
+        const target = name || primaryName;
+        const info = monInfo(target);
+        if (!info) { if (!name) monWanted = true; return; }
+        const e = effectiveMon(target);
+        const scale = e.scaleVal || '"auto"';
+        hypr(`hl.monitor({ output = "${target}", mode = "${e.w}x${e.h}@${e.refresh}", position = "auto", scale = ${scale} })`);
         monReread.restart();
     }
-    readonly property var rates: mon.rates.length ? mon.rates : [60, 120]
-    readonly property int refreshHz: rates.reduce((a, b) => Math.abs(b - store.refresh) < Math.abs(a - store.refresh) ? b : a)
-    readonly property real scale: store.monScale || mon.scale || 1 // what is actually set, also under auto
     readonly property var scales: ["auto", "1", "1.25", "1.5", "2"]
-    readonly property int scaleIdx: store.monScale ? scales.indexOf(String(store.monScale)) : 0
-    function setScale(i) { store.monScale = i ? +scales[i] : 0; monitor(); }
+    // compat: primary monitor
+    readonly property var rates: effectiveMon(primaryName).rates
+    readonly property int refreshHz: effectiveMon(primaryName).refresh
+    readonly property real scale: effectiveMon(primaryName).scale
+    readonly property int scaleIdx: { const v = effectiveMon(primaryName).scaleVal; return v ? scales.indexOf(String(v)) : 0; }
+    function setScale(i) { if (primaryName) setMonScale(primaryName, i); }
+    function setMonScale(name, i) { writeMon(name, { scale: i ? +scales[i] : 0 }); monitor(name); }
+    function setMonMode(name, w, h, hz) { writeMon(name, { w: +w, h: +h, refresh: +hz }); monitor(name); }
     function windows() {
         const s = store;
         hypr(`hl.config({ general = { gaps_in = ${s.gapsIn}, gaps_out = ${s.gapsOut}, border_size = ${s.border} }, `
@@ -216,6 +288,6 @@ Singleton {
 
     // shell startup: everything except brightness (keys and OSD control it; it must not be overwritten on every launch)
     function applyAll() {
-        monitor(); windows(); motion(); night(); paint(); input(); idle();
+        applyMonitors(); windows(); motion(); night(); paint(); input(); idle();
     }
 }
