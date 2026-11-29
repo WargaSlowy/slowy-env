@@ -740,35 +740,42 @@ PanelWindow {
                 }
 
                 Column {
-                    spacing: 14
-                    Pick {
+                    width: Math.min(360, parent.width)
+                    spacing: 0
+                    SettingRow {
                         label: "scheme"
-                        opts: Theme.schemeNames
-                        cur: Math.max(0, Theme.schemeNames.indexOf(Theme.state.scheme))
-                        onPicked: i => { Theme.state.scheme = Theme.schemeNames[i]; Theme.apply() }
+                        Pick {
+                            label: ""
+                            opts: Theme.schemeNames
+                            cur: Math.max(0, Theme.schemeNames.indexOf(Theme.state.scheme))
+                            onPicked: i => { Theme.state.scheme = Theme.schemeNames[i]; Theme.apply() }
+                        }
                     }
-                    Toggle { width: 200; text: "24 hours"; on: Theme.state.clock24; onFlip: Theme.state.clock24 = !Theme.state.clock24 }
-                    Toggle { width: 200; text: "blink"; on: Theme.state.blink; onFlip: Theme.state.blink = !Theme.state.blink }
-                    Toggle { width: 200; text: "edges"; on: Theme.state.edges; onFlip: Theme.state.edges = !Theme.state.edges }
-                    Toggle { width: 200; text: "show clock"; on: Theme.state.showHomeClock; onFlip: Theme.state.showHomeClock = !Theme.state.showHomeClock }
-                    Toggle { width: 200; text: "show greet"; on: Theme.state.showHomeGreet; onFlip: Theme.state.showHomeGreet = !Theme.state.showHomeGreet }
-                    Toggle { width: 200; text: "show meta"; on: Theme.state.showHomeMeta; onFlip: Theme.state.showHomeMeta = !Theme.state.showHomeMeta }
-                    Act {
-                        icon: "\u{F02E9}"
-                        text: "wallpaper"
-                        onHit: {
-                            root.close();
-                            root.wallRequested();
+                    SettingRow {
+                        label: "home elements"
+                        Toggle { width: 200; text: "24 hours"; on: Theme.state.clock24; onFlip: Theme.state.clock24 = !Theme.state.clock24 }
+                        Toggle { width: 200; text: "blink"; on: Theme.state.blink; onFlip: Theme.state.blink = !Theme.state.blink }
+                        Toggle { width: 200; text: "edges"; on: Theme.state.edges; onFlip: Theme.state.edges = !Theme.state.edges }
+                        Toggle { width: 200; text: "show clock"; on: Theme.state.showHomeClock; onFlip: Theme.state.showHomeClock = !Theme.state.showHomeClock }
+                        Toggle { width: 200; text: "show greet"; on: Theme.state.showHomeGreet; onFlip: Theme.state.showHomeGreet = !Theme.state.showHomeGreet }
+                        Toggle { width: 200; text: "show meta"; on: Theme.state.showHomeMeta; onFlip: Theme.state.showHomeMeta = !Theme.state.showHomeMeta }
+                    }
+                    SettingRow {
+                        label: "wallpaper"
+                        Act {
+                            icon: "\u{F02E9}"
+                            text: "wallpaper"
+                            onHit: {
+                                root.close();
+                                root.wallRequested();
+                            }
                         }
                     }
                 }
             }
 
-            // clock size and the three home text groups; each font opens a full-name list above the control
-            Flow {
-                width: parent.width
-                spacing: 20
-                z: 1
+            SettingRow {
+                label: "fonts & clock"
                 FontPick {
                     label: "clock"
                     opts: Theme.fontNames
@@ -795,36 +802,38 @@ PanelWindow {
                 }
             }
 
-            // name in the greeting; empty means $USER
-            Rectangle {
-                width: Math.min(760, parent.width)
-                height: 72
-                radius: 36
-                color: Theme.s2
-                border { width: name.activeFocus ? 1 : 0; color: Theme.fg }
-                Lb { id: nameL; x: 30; anchors.verticalCenter: parent.verticalCenter; text: "name"; color: name.activeFocus ? Theme.fg : Theme.grey }
-                TextInput {
-                    id: name
-                    anchors { left: nameL.right; leftMargin: 24; right: parent.right; rightMargin: 30; verticalCenter: parent.verticalCenter }
-                    text: Theme.state.name
-                    maximumLength: 24
-                    activeFocusOnTab: true
-                    font { family: Theme.ui; pixelSize: 24 }
-                    color: Theme.fg
-                    selectionColor: Theme.s3
-                    clip: true
-                    onTextEdited: Theme.state.name = text
-                    cursorDelegate: Rectangle {
-                        width: 2
-                        color: name.activeFocus ? Theme.red : "transparent"
-                        Timer { running: name.activeFocus; interval: 500; repeat: true; onTriggered: parent.opacity = 1 - parent.opacity }
-                    }
-                    Text { visible: !name.text; text: Quickshell.env("USER"); font: name.font; color: Theme.mute }
-                    Keys.onPressed: e => {
-                        if (e.key === Qt.Key_Up || e.key === Qt.Key_Down) root.go(root.sel + (e.key === Qt.Key_Up ? -1 : 1));
-                        else if (e.key === Qt.Key_Escape || e.key === Qt.Key_Return || e.key === Qt.Key_Enter) stage.forceActiveFocus();
-                        else return;
-                        e.accepted = true;
+            SettingRow {
+                label: "greeting name"
+                Rectangle {
+                    width: Math.min(520, parent.width)
+                    height: 72
+                    radius: 36
+                    color: Theme.s2
+                    border { width: name.activeFocus ? 1 : 0; color: Theme.fg }
+                    Lb { id: nameL; x: 30; anchors.verticalCenter: parent.verticalCenter; text: "name"; color: name.activeFocus ? Theme.fg : Theme.grey }
+                    TextInput {
+                        id: name
+                        anchors { left: nameL.right; leftMargin: 24; right: parent.right; rightMargin: 30; verticalCenter: parent.verticalCenter }
+                        text: Theme.state.name
+                        maximumLength: 24
+                        activeFocusOnTab: true
+                        font { family: Theme.ui; pixelSize: 24 }
+                        color: Theme.fg
+                        selectionColor: Theme.s3
+                        clip: true
+                        onTextEdited: Theme.state.name = text
+                        cursorDelegate: Rectangle {
+                            width: 2
+                            color: name.activeFocus ? Theme.red : "transparent"
+                            Timer { running: name.activeFocus; interval: 500; repeat: true; onTriggered: parent.opacity = 1 - parent.opacity }
+                        }
+                        Text { visible: !name.text; text: Quickshell.env("USER"); font: name.font; color: Theme.mute }
+                        Keys.onPressed: e => {
+                            if (e.key === Qt.Key_Up || e.key === Qt.Key_Down) root.go(root.sel + (e.key === Qt.Key_Up ? -1 : 1));
+                            else if (e.key === Qt.Key_Escape || e.key === Qt.Key_Return || e.key === Qt.Key_Enter) stage.forceActiveFocus();
+                            else return;
+                            e.accepted = true;
+                        }
                     }
                 }
             }
@@ -881,18 +890,17 @@ PanelWindow {
                     }
                 }
 
-                // ponytail: blur and shadows are not visible in the layout (flat black), only the toggles
-                Column {
-                    spacing: 14
-                    Toggle { width: 200; text: "blur"; on: root.r.blur; onFlip: { root.r.blur = !root.r.blur; Theme.apply(); } }
-                    Toggle { width: 200; text: "shadow"; on: root.r.shadow; onFlip: { root.r.shadow = !root.r.shadow; Theme.apply(); } }
-                    Toggle { width: 200; text: "motion"; on: root.r.motion; onFlip: { root.r.motion = !root.r.motion; Rules.motion(); } }
-                }
             }
 
-            Flow {
-                width: parent.width
-                spacing: 40
+            SettingRow {
+                label: "effects"
+                Toggle { width: 200; text: "blur"; on: root.r.blur; onFlip: { root.r.blur = !root.r.blur; Theme.apply(); } }
+                Toggle { width: 200; text: "shadow"; on: root.r.shadow; onFlip: { root.r.shadow = !root.r.shadow; Theme.apply(); } }
+                Toggle { width: 200; text: "motion"; on: root.r.motion; onFlip: { root.r.motion = !root.r.motion; Rules.motion(); } }
+            }
+
+            SettingRow {
+                label: "layout"
                 Dial { id: gIn; label: "gaps in"; to: 30; value: root.r.gapsIn; onMoved: v => { root.r.gapsIn = v; Theme.apply(); } }
                 Dial { id: gOut; label: "gaps out"; to: 60; value: root.r.gapsOut; onMoved: v => { root.r.gapsOut = v; Theme.apply(); } }
                 Dial { id: bord; label: "border"; to: 6; n: 24; value: root.r.border; onMoved: v => { root.r.border = v; Theme.apply(); } }
@@ -1079,21 +1087,24 @@ PanelWindow {
                     Lb { text: `hold a key · first, ${delay.v} ms, then ${rate.v} a second` }
                 }
             }
-            Row {
-                spacing: 40
+            SettingRow {
+                label: "keyboard & pointer"
                 Dial { id: delay; label: "delay · ms"; from: 150; to: 600; step: 10; value: root.r.repeatDelay; onMoved: v => { root.r.repeatDelay = v; Rules.input(); } }
                 Dial { id: rate; label: "rate · /s"; from: 10; to: 60; value: root.r.repeatRate; onMoved: v => { root.r.repeatRate = v; Rules.input(); } }
                 Dial { label: "scroll · %"; from: 10; to: 100; step: 5; value: root.r.scroll; onMoved: v => { root.r.scroll = v; Rules.input(); } }
                 Dial { label: "pointer"; from: -100; to: 100; step: 5; value: root.r.sens; onMoved: v => { root.r.sens = v; Rules.input(); } }
             }
-            Row {
-                spacing: 20
+            SettingRow {
+                label: "touchpad"
                 Toggle { text: "natural scroll"; on: root.r.natural; onFlip: { root.r.natural = !root.r.natural; Rules.input(); } }
                 Toggle { text: "tap to click"; on: root.r.tap; onFlip: { root.r.tap = !root.r.tap; Rules.input(); } }
                 Toggle { text: "off while typing"; on: root.r.typingOff; onFlip: { root.r.typingOff = !root.r.typingOff; Rules.input(); } }
                 Toggle { text: "flat accel"; on: root.r.flat; onFlip: { root.r.flat = !root.r.flat; Rules.input(); } }
             }
-            Pick { label: "layout switch"; opts: Rules.switches.map(s => s[0]); cur: root.r.kbSwitch; onPicked: i => { root.r.kbSwitch = i; Rules.input(); } }
+            SettingRow {
+                label: "keyboard layout"
+                Pick { label: "layout switch"; opts: Rules.switches.map(s => s[0]); cur: root.r.kbSwitch; onPicked: i => { root.r.kbSwitch = i; Rules.input(); } }
+            }
         }
 
         // ---- IDLE: minute scale without input. Dots dim on every event: awake to locked to screen off to asleep.
@@ -1145,8 +1156,8 @@ PanelWindow {
                     }
                 }
             }
-            Row {
-                spacing: 24
+            SettingRow {
+                label: "options"
                 Pick { label: "sleep into"; visible: Rules.canHibernate; opts: ["suspend", "hibernate"]; cur: root.r.hibernate ? 1 : 0; onPicked: i => { root.r.hibernate = i === 1; Rules.idle(); } }
                 Toggle { text: "caffeine"; on: Sys.caffeine; onFlip: Sys.caffeine = !Sys.caffeine }
             }
@@ -1183,8 +1194,8 @@ PanelWindow {
                     Lb { text: root.meta.tagline ?? "" }
                 }
             }
-            Row {
-                spacing: 20
+            SettingRow {
+                label: "actions"
                 Act {
                     visible: root.shells > 1
                     icon: "\u{F04E1}"
@@ -1205,15 +1216,18 @@ PanelWindow {
             caption: "launcher · style"
 
             Column {
-                spacing: 24
-                Lb { text: "launcher ui" }
-                Pick {
-                    label: "style"
-                    opts: ["classic", "compact", "visual"]
-                    cur: Math.max(0, ["classic", "compact", "visual"].indexOf(Theme.state.launcherStyle))
-                    onPicked: i => Theme.state.launcherStyle = ["classic", "compact", "visual"][i]
+                width: parent.width
+                spacing: 0
+                SettingRow {
+                    label: "launcher ui"
+                    hint: "Super to open launcher · style applies immediately"
+                    Pick {
+                        label: "style"
+                        opts: ["classic", "compact", "visual"]
+                        cur: Math.max(0, ["classic", "compact", "visual"].indexOf(Theme.state.launcherStyle))
+                        onPicked: i => Theme.state.launcherStyle = ["classic", "compact", "visual"][i]
+                    }
                 }
-                Lb { text: "Super to open launcher · style applies immediately"; color: Theme.grey }
             }
         }
 
@@ -1240,16 +1254,15 @@ PanelWindow {
                         font { family: "Bebas Neue"; pixelSize: 64 }
                         color: Theme.fg
                     }
-                    Pick {
+                    SettingRow {
                         label: "login"
-                        opts: ["default", "slowy"]
-                        cur: root.login === "slowy" ? 1 : 0
-                        onPicked: i => root.setLogin(i === 1 ? "slowy" : "default")
-                    }
-                    Lb { text: root.login === "slowy" ? "sddm · slowy theme" : "lightdm · endeavour default" }
-                    Lb {
-                        text: root.loginBusy ? "waiting for authentication" : "applies on reboot or logout"
-                        color: root.loginBusy ? Theme.fg : Theme.grey
+                        hint: (root.login === "slowy" ? "sddm · slowy theme" : "lightdm · endeavour default") + " · " + (root.loginBusy ? "waiting for authentication" : "applies on reboot or logout")
+                        Pick {
+                            label: "dm"
+                            opts: ["default", "slowy"]
+                            cur: root.login === "slowy" ? 1 : 0
+                            onPicked: i => root.setLogin(i === 1 ? "slowy" : "default")
+                        }
                     }
                 }
             }
