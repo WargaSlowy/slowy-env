@@ -935,10 +935,10 @@ PanelWindow {
 
             Flow {
                 width: parent.width
-                spacing: 40
+                spacing: 20
                 Column {
                     width: Math.min(420, parent.width)
-                    spacing: 12
+                    spacing: 8
                     Rectangle {
                         width: parent.width
                         height: 262
@@ -1286,7 +1286,7 @@ PanelWindow {
         property string hint: ""
         default property alias content: body.data
         width: parent.width
-        implicitHeight: row.y + row.implicitHeight + (hintLbl.visible ? hintLbl.implicitHeight + 8 : 0) + 12
+        implicitHeight: row.y + row.implicitHeight + (hintLbl.visible ? hintLbl.implicitHeight + 4 : 0) + 6
 
         Rectangle {
             anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
@@ -1297,13 +1297,13 @@ PanelWindow {
         Flow {
             id: row
             width: parent.width
-            y: 12
-            spacing: 16
+            y: 6
+            spacing: 10
 
             Item {
                 visible: sr.label !== ""
-                width: Math.min(220, parent.width)
-                height: Math.max(32, lbl.implicitHeight)
+                width: Math.min(180, parent.width)
+                height: Math.max(28, lbl.implicitHeight)
                 Lb {
                     id: lbl
                     anchors.verticalCenter: parent.verticalCenter
@@ -1317,8 +1317,8 @@ PanelWindow {
 
             Flow {
                 id: body
-                width: sr.label !== "" && parent.width >= 500 ? parent.width - Math.min(220, parent.width) - 16 : parent.width
-                spacing: 16
+                width: sr.label !== "" && parent.width >= 460 ? parent.width - Math.min(180, parent.width) - 10 : parent.width
+                spacing: 10
             }
         }
 
@@ -1357,8 +1357,8 @@ PanelWindow {
             Column {
                 id: content
                 width: flick.width - 12
-                spacing: 28
-                bottomPadding: 20
+                spacing: 10
+                bottomPadding: 8
                 Lb { text: pageRoot.caption }
             }
         }
