@@ -152,7 +152,7 @@ Singleton {
                     const resModes = Object.values(byRes).map(x => ({ w: x.w, h: x.h, rates: [...new Set(x.rates)].sort((a, b) => a - b) }))
                         .sort((a, b) => (b.w * b.h - a.w * a.h) || (b.w - a.w));
                     const rates = [...new Set(modes.filter(r => r[0] === w && r[1] === h).map(r => r[2]))].sort((a, b) => a - b);
-                    return { name: m.name, w, h, scale: m.scale, rates: rates.length ? rates : [Math.round(m.refreshRate)], modes: resModes.length ? resModes : [{ w, h, rates: rates.length ? rates : [Math.round(m.refreshRate)] }] };
+                    return { name: m.name, w, h, x: m.x, y: m.y, scale: m.scale, rates: rates.length ? rates : [Math.round(m.refreshRate)], modes: resModes.length ? resModes : [{ w, h, rates: rates.length ? rates : [Math.round(m.refreshRate)] }] };
                 });
                 root.mons = mons;
                 const primary = mons.find(x => x.name.startsWith("eDP")) || mons[0];
@@ -186,7 +186,8 @@ Singleton {
         if (!info) { if (!name) monWanted = true; return; }
         const e = effectiveMon(target);
         const scale = e.scaleVal || '"auto"';
-        hypr(`hl.monitor({ output = "${target}", mode = "${e.w}x${e.h}@${e.refresh}", position = "auto", scale = ${scale} })`);
+        const pos = (info.x === undefined || info.y === undefined) ? "auto" : (info.x + "x" + info.y);
+        hypr(`hl.monitor({ output = "${target}", mode = "${e.w}x${e.h}@${e.refresh}", position = "${pos}", scale = ${scale} })`);
         monReread.restart();
     }
     readonly property var scales: ["auto", "1", "1.25", "1.5", "2"]
