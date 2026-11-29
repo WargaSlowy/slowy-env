@@ -286,6 +286,7 @@ PanelWindow {
                     radius: fw.radius
                     color: Theme.fade(Theme.bg, 0.96)
                     border { width: 1; color: Theme.s3 }
+                    onVisibleChanged: if (visible) topicInput.text = Focus.ntfyTopic
                     Column {
                         anchors { fill: parent; margins: 20 }
                         spacing: 10
@@ -319,7 +320,13 @@ PanelWindow {
                                 font { family: Theme.mono; pixelSize: 13 }
                                 color: Theme.fg
                                 clip: true
-                                onEditingFinished: { Focus.ntfyTopic = text.trim() || "pomodoro"; Focus.sync(); }
+                                onTextEdited: { Focus.ntfyTopic = text.trim(); Focus.sync(); }
+                                onEditingFinished: {
+                                    const t = text.trim() || "pomodoro";
+                                    Focus.ntfyTopic = t;
+                                    text = t;
+                                    Focus.sync();
+                                }
                             }
                         }
                         Text {
