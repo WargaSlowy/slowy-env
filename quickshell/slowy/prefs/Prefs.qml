@@ -1085,7 +1085,11 @@ PanelWindow {
                     title: "dock"
                     span: 2
                     Toggle { width: 180; text: "show dock"; on: Theme.state.showHomeDock; onFlip: Theme.state.showHomeDock = !Theme.state.showHomeDock }
-                    Lb { text: "empty = auto (24 apps). toggle to pin."; color: Theme.grey; px: 11 }
+                    Dial { label: "bg opacity"; from: 0; to: 100; step: 1; value: Theme.state.dockBgOpacity ?? 100; onMoved: v => Theme.state.dockBgOpacity = v }
+                    Dial { label: "radius"; from: 0; to: 40; step: 1; value: Theme.state.dockRadius ?? 20; onMoved: v => Theme.state.dockRadius = v }
+                    Toggle { width: 180; text: "edge line"; on: Theme.state.dockEdge ?? true; onFlip: Theme.state.dockEdge = !(Theme.state.dockEdge ?? true) }
+                    Dial { label: "edge width"; from: 1; to: 10; step: 1; value: Theme.state.dockEdgeWidth ?? 1; onMoved: v => Theme.state.dockEdgeWidth = v }
+                    Lb { text: "edge = white, follows radius. empty apps = auto."; color: Theme.grey; px: 11 }
                 }
 
                 BentoCard {

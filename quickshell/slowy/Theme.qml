@@ -165,6 +165,10 @@ Singleton {
             property bool showHomeGreet: true // prefs · LOOK: greeting and name
             property bool showHomeMeta: true  // prefs · LOOK: date and notification line
             property bool showHomeDock: true  // prefs · LOOK: app dock strip
+            property int dockBgOpacity: 100   // prefs · DOCKS: dock background opacity 0-100
+            property int dockRadius: 20       // prefs · DOCKS: dock corner radius
+            property bool dockEdge: true      // prefs · DOCKS: dock edge line
+            property int dockEdgeWidth: 1     // prefs · DOCKS: dock edge line width 1-10
             property var dockIds: []          // prefs · LOOK: dock app ids (empty = auto)
             property string scheme: "everblush" // prefs · LOOK: everblush | aphelion
             // wallpaper (wall/Walls picker, drawn by components/Wall): image path; empty means background color. The picker folder can be changed here

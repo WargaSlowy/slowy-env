@@ -126,9 +126,9 @@ PanelWindow {
             y: 769 + root.textDrop
             width: 6 * 52 + 5 * 8 + 24
             height: 84
-            radius: 20
-            color: Theme.s1
-            border { width: 1; color: Theme.s2 }
+            radius: Theme.state.dockRadius ?? 20
+            color: Qt.rgba(Theme.s1.r, Theme.s1.g, Theme.s1.b, (Theme.state.dockBgOpacity ?? 100) / 100)
+            border { width: (Theme.state.dockEdge ?? true) ? (Theme.state.dockEdgeWidth ?? 1) : 0; color: "white" }
             clip: true
 
             Flickable {

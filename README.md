@@ -23,18 +23,42 @@ Wayland dotfiles with Quickshell.
 
 ![wallpaper_change](.github/showcase/wallpaper_changer.png)
 
-## Before you install
+## Requirements
 
-Make sure you have these installed first:
+Before installing this config, make sure your system has these:
+
+### System
+
+- A Linux distro with Wayland support (Arch Linux is the main target for the included installer)
+- [Hyprland](https://hyprland.org/) as your Wayland compositor
+- A working audio, network, and bluetooth setup
+
+### Dependencies
 
 - [Quickshell](https://quickshell.outfoxxed.me/) (this whole config runs on it)
-- A Wayland compositor, this setup is built around [Hyprland](https://hyprland.org/)
 - Python 3 (used by a few helper scripts)
 - PipeWire (for audio stuff)
 - NetworkManager (for network controls)
 - BlueZ / Bluetooth support (for bluetooth controls)
+- Git (for cloning this repo)
+- curl (used by helper scripts and services)
+- libnotify (`notify-send` for notifications)
+- wl-clipboard (`wl-copy` for clipboard actions)
+- grim and slurp (for screenshots and region capture)
+- brightnessctl (for brightness control)
+- cava (audio visualizer)
+- Starship (shell prompt config included in `quickshell/slowy/term/starship.toml`)
+- fastfetch (terminal fetch config included)
+- btop (system monitor config included)
+- hyprsunset (night light)
+- cliphist (clipboard history)
+- libqalculate (`qalc` for launcher calculator)
+- gpu-screen-recorder (screen recording)
 
-You might also want to have your fonts, icons, and wallpapers set up the way you like. Take a quick look through the config and adjust paths or dependencies to match your system.
+### Optional
+
+- Fonts, icons, and wallpapers that match your setup
+- An AUR helper like `yay` or `paru` if you want `install.sh` to install Quickshell automatically on Arch
 
 ## Install the requirements
 
@@ -43,7 +67,9 @@ How you install these depends on your distro, but here is the general idea.
 ### Arch Linux
 
 ```bash
-sudo pacman -S hyprland python pipewire pipewire-pulse networkmanager bluez bluez-utils
+sudo pacman -S hyprland python pipewire pipewire-pulse networkmanager bluez bluez-utils \
+  curl libnotify wl-clipboard grim slurp brightnessctl cava starship fastfetch btop \
+  hyprsunset cliphist libqalculate gpu-screen-recorder xdg-user-dirs
 ```
 
 For Quickshell, follow the [official install guide](https://quickshell.outfoxxed.me/).
@@ -51,13 +77,14 @@ For Quickshell, follow the [official install guide](https://quickshell.outfoxxed
 ### Ubuntu / Debian
 
 ```bash
-sudo apt install python3 pipewire network-manager bluez
+sudo apt install python3 pipewire network-manager bluez curl libnotify-bin wl-clipboard grim slurp brightnessctl cava fastfetch btop libqalculate2 xdg-user-dirs
 ```
 
-For Hyprland and Quickshell, check their official docs since the setup can vary by distro and version:
+Some packages like Hyprland, Quickshell, Starship, hyprsunset, cliphist, and gpu-screen-recorder may need their official install steps depending on your distro version:
 
 - [Hyprland installation](https://wiki.hyprland.org/Getting-Started/Installation/)
 - [Quickshell installation](https://quickshell.outfoxxed.me/)
+- [Starship installation](https://starship.rs/)
 
 After installing everything, make sure the services you need are running, like NetworkManager and Bluetooth.
 
@@ -70,7 +97,7 @@ git clone https://github.com/WargaSlowy/slowy-env.git
 cd slowy-env
 ```
 
-2. Install the minimal requirements. On Arch Linux, you can use the included script:
+2. Install the requirements. On Arch Linux, you can use the included script:
 
 ```bash
 ./install.sh
@@ -78,7 +105,7 @@ cd slowy-env
 
 For other distros, check the [Install the requirements](#install-the-requirements) section above.
 
-3. Link the Quickshell config to your config folder:
+3. If you used `install.sh`, the Quickshell config and included terminal/app configs (like Starship, cava, btop, fastfetch, kitty, and ghostty) are linked for you when safe. If you want to link the Quickshell config manually:
 
 ```bash
 mkdir -p ~/.config/quickshell

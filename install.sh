@@ -23,12 +23,61 @@ packages=(
   networkmanager
   bluez
   bluez-utils
+  curl
+  libnotify
+  wl-clipboard
+  grim
+  slurp
+  brightnessctl
+  cava
+  starship
+  fastfetch
+  btop
+  hyprsunset
+  cliphist
+  libqalculate
+  gpu-screen-recorder
+  xdg-user-dirs
 )
+
+config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell"
+target="$config_dir/slowy"
+source_dir="$SCRIPT_DIR/quickshell/slowy"
+
+printf '\n slowy-env installer \n\n'
+info "this script will do these steps:"
+printf '  1. Update system packages with pacman -Syu\n'
+printf '  2. Install required packages\n'
+printf '  3. Install Quickshell if it is missing and an AUR helper is available\n'
+printf '  4. Enable NetworkManager and bluetooth services\n'
+printf '  5. Link the slowy Quickshell config into your system\n'
+printf '  6. Link terminal/app configs like starship, cava, btop, fastfetch, kitty, and ghostty\n'
+printf '\n'
+
+info "packages that will be installed (if needed):"
+for pkg in "${packages[@]}"; do
+  printf '  - %s\n' "$pkg"
+done
+printf '\n'
+
+info "quickshell config that will be installed:"
+printf '  - source: %s\n' "$source_dir"
+printf '  - target: %s\n' "$target"
+if [ -d "$source_dir" ]; then
+  printf '  - config contents:\n'
+  for item in "$source_dir"/*; do
+    [ -e "$item" ] || continue
+    printf '    - %s\n' "$(basename "$item")"
+  done
+else
+  warn "config source directory was not found at $source_dir"
+fi
+printf '\n'
 
 info "updating system packages..."
 sudo pacman -Syu --noconfirm
 
-info "installing minimal requirements..."
+info "installing required packages..."
 sudo pacman -S --needed --noconfirm "${packages[@]}"
 
 if command -v quickshell >/dev/null 2>&1; then
@@ -43,7 +92,7 @@ else
   done
 
   if [ -n "$aur_helper" ]; then
-    info "installing quickshell with $aur_helper..."
+    info "quickshell is missing, installing quickshell-git with $aur_helper..."
     "$aur_helper" -S --needed --noconfirm quickshell-git
   else
     warn "quickshell was not installed"
@@ -56,10 +105,6 @@ sudo systemctl enable --now NetworkManager
 sudo systemctl enable --now bluetooth
 
 info "installing the rice..."
-config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell"
-target="$config_dir/slowy"
-source_dir="$SCRIPT_DIR/quickshell/slowy"
-
 if [ ! -d "$source_dir" ]; then
   die "could not find $source_dir"
 fi
@@ -70,7 +115,7 @@ if [ -L "$target" ]; then
   current="$(readlink -f "$target")"
   wanted="$(readlink -f "$source_dir")"
   if [ "$current" = "$wanted" ]; then
-    info "quickshell config already linked"
+    info "quickshell config already linked: $target -> $source_dir"
   else
     warn "$target already points to $current, skipping"
   fi
@@ -81,4 +126,52 @@ else
   info "linked $target -> $source_dir"
 fi
 
-info "done, system updated, requirements installed, and rice linked"
+info "linking terminal and app configs..."
+term_dir="$source_dir/term"
+link_term() {
+  local src="$1"
+  local dest="$2"
+  local dest_dir
+  dest_dir="$(dirname "$dest")"
+
+  if [ ! -e "$src" ]; then
+    warn "missing config source: $src"
+    return
+  fi
+
+  mkdir -p "$dest_dir"
+
+  if [ -L "$dest" ]; then
+    local current wanted
+    current="$(readlink -f "$dest")"
+    wanted="$(readlink -f "$src")"
+    if [ "$current" = "$wanted" ]; then
+      info "already linked: $dest"
+    else
+      warn "$dest already points to $current, skipping"
+    fi
+  elif [ -e "$dest" ]; then
+    warn "$dest already exists, skipping to avoid overwriting it"
+  else
+    ln -s "$src" "$dest"
+    info "linked $dest -> $src"
+  fi
+}
+
+link_term "$term_dir/starship.toml" "$HOME/.config/starship.toml"
+link_term "$term_dir/cava" "$HOME/.config/cava"
+link_term "$term_dir/btop" "$HOME/.config/btop"
+link_term "$term_dir/fastfetch" "$HOME/.config/fastfetch"
+link_term "$term_dir/kitty" "$HOME/.config/kitty"
+link_term "$term_dir/ghostty" "$HOME/.config/ghostty"
+link_term "$term_dir/gtk-3.0" "$HOME/.config/gtk-3.0"
+link_term "$term_dir/gtk-4.0" "$HOME/.config/gtk-4.0"
+link_term "$term_dir/qtengine.colors" "$HOME/.config/qtengine.colors"
+
+printf '\n'
+info "done"
+printf '  - system packages updated\n'
+printf '  - required packages installed\n'
+printf '  - services enabled: NetworkManager, bluetooth\n'
+printf '  - quickshell config linked to: %s\n' "$target"
+printf '  - terminal/app configs linked where safe\n'

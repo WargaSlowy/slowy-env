@@ -36,6 +36,15 @@ PanelWindow {
     ]
     function slowy(key) { return glyphs.find(g => key.toLowerCase().includes(g[0]))?.[1] ?? ""; }
 
+    readonly property bool asRoot: Quickshell.env("USER") === "root"
+    function safeLaunch(e) {
+        if (!asRoot) { e.execute(); return; }
+        const id = (e.id || "").replace(/\.desktop$/, "");
+        const uid = 1000;
+        const env = `XDG_RUNTIME_DIR=/run/user/${uid} WAYLAND_DISPLAY=${Quickshell.env("WAYLAND_DISPLAY") || "wayland-1"} DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus DISPLAY=${Quickshell.env("DISPLAY") || ":0"}`;
+        Hyprland.dispatch(`exec runuser -u arfyslowy -- env ${env} gtk-launch ${id}`);
+    }
+
     // at startup DesktopEntries adds entries one by one (~160 valuesChanged): a binding would rebuild the grid for each,
     // causing seconds of freezing. Build once, when the list settles
     property var apps: []
@@ -45,7 +54,7 @@ PanelWindow {
         running: true
         onTriggered: root.apps = DesktopEntries.applications.values.filter(e => !e.noDisplay).map(e => ({
             id: e.id, name: e.name, src: e.icon ? Quickshell.iconPath(e.icon, true) : "", slowy: root.slowy(`${e.id} ${e.name}`),
-            extra: `${e.id} ${e.genericName} ${(e.keywords ?? []).join(" ")}`.toLowerCase(), run: () => e.execute()
+            extra: `${e.id} ${e.genericName} ${(e.keywords ?? []).join(" ")}`.toLowerCase(), run: () => root.safeLaunch(e)
         })).sort((a, b) => a.name.localeCompare(b.name))
     }
     Connections {
