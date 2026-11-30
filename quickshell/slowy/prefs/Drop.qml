@@ -20,7 +20,7 @@ Rectangle {
     function closeList() { list.visible = false }
 
     readonly property string curText: root.cur >= 0 && root.cur < root.opts.length ? String(root.opts[root.cur]) : ""
-    width: Math.min(head.implicitWidth + Math.max(name.implicitWidth, 80) + chev.implicitWidth + 78, parent ? parent.width : 420)
+    width: parent ? parent.width : 360
     height: 64
     radius: 32
     color: Theme.s2

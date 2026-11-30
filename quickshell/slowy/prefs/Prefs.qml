@@ -21,10 +21,10 @@ PanelWindow {
 
     property int sel: 0
     signal wallRequested // wallpaper is its own screen (wall/Walls), opened by shell.qml
-    readonly property var sections: ["HOME", "DECK", "BAR", "LOOK", "WINDOWS", "DISPLAY", "POWER", "INPUT", "IDLE", "SHELL", "LAUNCHER", "LOGIN", "KEYBIND"]
+    readonly property var sections: ["HOME", "DECK", "BAR", "LOOK", "WINDOWS", "DISPLAY", "POWER", "INPUT", "DOCKS", "IDLE", "SHELL", "LAUNCHER", "LOGIN", "KEYBIND"]
     readonly property string moves: "shift ←→ move · ↵ swap · del drop · drag"
     readonly property string rings: "drag round the rings · scroll"
-    readonly property var hints: [moves, moves, moves, "", rings, rings, "↵ or click a mode", rings, "drag the marks", "", "", "", "click a chord, then press keys · esc cancel · backspace reset"]
+    readonly property var hints: [moves, moves, moves, "", rings, rings, "↵ or click a mode", rings, "", "drag the marks", "", "", "", "click a chord, then press keys · esc cancel · backspace reset"]
     readonly property var r: Rules.store
 
     // glyphs for home views, deck sections and the bar tray
@@ -742,7 +742,7 @@ PanelWindow {
                     title: "scheme"
                     Pick {
                         label: ""
-                        opts: Theme.schemeNames
+                        opts: Theme.schemeNames.map(n => Theme.schemeDisplayNames[n] ?? n)
                         cur: Math.max(0, Theme.schemeNames.indexOf(Theme.state.scheme))
                         onPicked: i => { Theme.state.scheme = Theme.schemeNames[i]; Theme.apply() }
                     }
@@ -1070,10 +1070,83 @@ PanelWindow {
             }
         }
 
+        // ---- DOCKS: home dock strip apps ----
+        Page {
+            id: dockPage
+            k: 8
+            caption: "dock · pinned apps"
+            property string dockQ: ""
+
+            Flow {
+                width: parent.width
+                spacing: 12
+
+                BentoCard {
+                    title: "dock"
+                    span: 2
+                    Toggle { width: 180; text: "show dock"; on: Theme.state.showHomeDock; onFlip: Theme.state.showHomeDock = !Theme.state.showHomeDock }
+                    Lb { text: "empty = auto (24 apps). toggle to pin."; color: Theme.grey; px: 11 }
+                }
+
+                BentoCard {
+                    title: "apps"
+                    span: 2
+                    Rectangle {
+                        width: Math.min(360, parent.width)
+                        height: 44
+                        radius: 22
+                        color: Theme.s2
+                        border { width: dockSearch.activeFocus ? 1 : 0; color: Theme.fg }
+                        Lb { id: dockSearchL; x: 16; anchors.verticalCenter: parent.verticalCenter; text: "search"; color: dockSearch.activeFocus ? Theme.fg : Theme.grey; px: 11 }
+                        TextInput {
+                            id: dockSearch
+                            anchors { left: dockSearchL.right; leftMargin: 12; right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter }
+                            text: dockPage.dockQ
+                            font { family: Theme.ui; pixelSize: 16 }
+                            color: Theme.fg
+                            selectionColor: Theme.s3
+                            clip: true
+                            onTextEdited: dockPage.dockQ = text
+                            Text { visible: !dockSearch.text; text: "app name"; font: dockSearch.font; color: Theme.mute }
+                        }
+                    }
+                    Flickable {
+                        width: parent.width
+                        height: 320
+                        clip: true
+                        contentWidth: width
+                        contentHeight: dockPickCol.implicitHeight
+                        boundsBehavior: Flickable.StopAtBounds
+                        flickableDirection: Flickable.VerticalFlick
+                        Column {
+                            id: dockPickCol
+                            width: parent.width
+                            spacing: 6
+                            Repeater {
+                                model: DesktopEntries.applications.values.filter(e => !e.noDisplay && e.name.toLowerCase().includes(dockPage.dockQ.toLowerCase())).slice().sort((a, b) => a.name.localeCompare(b.name))
+                                delegate: Toggle {
+                                    required property var modelData
+                                    width: Math.min(320, dockPickCol.width)
+                                    text: modelData.name
+                                    on: (Theme.state.dockIds ?? []).includes(modelData.id)
+                                    onFlip: {
+                                        const ids = (Theme.state.dockIds ?? []).slice();
+                                        const i = ids.indexOf(modelData.id);
+                                        if (i >= 0) ids.splice(i, 1); else ids.push(modelData.id);
+                                        Theme.state.dockIds = ids;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         // ---- IDLE: minute scale without input. Dots dim on every event: awake to locked to screen off to asleep.
         // Labels are dragged along; beyond 60 is never ----
         Page {
-            k: 8
+            k: 9
             caption: "idle · minutes without input · hypridle"
 
             Flow {
@@ -1144,7 +1217,7 @@ PanelWindow {
 
         // ---- SHELL: rice mark and the current shell name; switching is in the Rice app ----
         Page {
-            k: 9
+            k: 10
             caption: "shell · quickshell"
 
             Flow {
@@ -1183,7 +1256,7 @@ PanelWindow {
 
         // ---- LAUNCHER: app launcher style ----
         Page {
-            k: 10
+            k: 11
             caption: "launcher · style"
 
             Flow {
@@ -1205,7 +1278,7 @@ PanelWindow {
 
         // ---- LOGIN: display manager before the desktop. Needs the admin password and a reboot or logout ----
         Page {
-            k: 11
+            k: 12
             caption: "login · before the desktop"
 
             Flow {
@@ -1274,7 +1347,7 @@ PanelWindow {
 
         // ---- KEYBIND: shell actions read from hyprctl binds -j; overrides live in demonshot/keybinds.json ----
         Page {
-            k: 12
+            k: 13
             caption: "keybind · shell actions · live hyprland binds"
             onVisibleChanged: if (visible) Keybinds.refresh()
 
