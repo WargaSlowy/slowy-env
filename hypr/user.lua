@@ -17,7 +17,7 @@ end
 
 for _, chord in ipairs({
     -- glyph app / panel binds that bspwm reuses
-    "SUPER + Q", "SUPER + W", "SUPER + E", "SUPER + F", "SUPER + V",
+    "SUPER + Q", "SUPER + W", "SUPER + E", "SUPER + V",
     "SUPER + M", "SUPER + P", "SUPER + space", "SUPER + Space",
     "SUPER + Escape", "SUPER + N",
     -- glyph directional focus vs bspwm workspace switch
@@ -148,7 +148,6 @@ hl.bind("SUPER + Return", hl.dsp.exec_cmd(vars.terminal))
 hl.bind("SUPER + ALT + Return", hl.dsp.exec_cmd("kitty -1 -d ~ --class=FloaTerm"))
 hl.bind("SUPER + B", hl.dsp.exec_cmd(vars.browser))
 hl.bind("SUPER + E", hl.dsp.exec_cmd("geany"))
-hl.bind("SUPER + F", hl.dsp.exec_cmd(vars.fileExplorer))
 hl.bind("SUPER + Y", hl.dsp.exec_cmd("kitty -d ~ --hold --name=YaziTerm --class=FloaTerm -e yazi"))
 hl.bind("SUPER + V", hl.dsp.exec_cmd("kitty -d ~ -e nvim"))
 hl.bind("SUPER + M", hl.dsp.exec_cmd("kitty -d ~ --name=MusicTerm --class=FloaTerm -e ncmpcpp"))

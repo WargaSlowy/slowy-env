@@ -114,6 +114,56 @@ ln -s "$(pwd)/quickshell/slowy" ~/.config/quickshell/slowy
 
 4. Take a look through the config and adjust anything that depends on your system, like paths, fonts, wallpapers, or monitor setup.
 
+## Default keybindings
+
+The main modifier key is `Super`.
+
+This repo also includes `hypr/user.lua`, which is loaded last and overrides some rice defaults. The table below lists the effective binds from the current config.
+
+| Keybind | Action |
+| --- | --- |
+| `Super` (tap) | Open launcher |
+| `Super + Space` | Open launcher |
+| `Alt + Space` | Open settings |
+| `Super + Return` | Open terminal |
+| `Super + Alt + Return` | Open floating terminal |
+| `Super + B` | Open browser |
+| `Super + E` | Open Geany |
+| `Super + Y` | Open Yazi in floating terminal |
+| `Super + V` | Open Neovim in terminal |
+| `Super + M` | Open ncmpcpp in floating terminal |
+| `Super + P` | Open audio settings |
+| `Super + T` | Open Telegram web |
+| `Super + W` | Open WhatsApp web |
+| `Super + Q` | Close active window |
+| `Super + Shift + Q` | Kill active window |
+| `Super + F` | Toggle fullscreen |
+| `Alt + F` | Toggle fullscreen |
+| `Alt + A` | Toggle floating window |
+| `Alt + T` | Tile window |
+| `Super + L` | Lock screen |
+| `Super + I` | Open settings |
+| `Super + A` | Open quick settings |
+| `Super + Period` | Open charms/emoji picker |
+| `Super + Alt + W` | Open wallpaper picker |
+| `Super + Alt + C` | Open clipboard history |
+| `Super + Alt + S` | Take screenshot |
+| `Super + Alt + P` | Open power menu |
+| `Print` / `Super + Shift + S` | Take screenshot |
+| `Super + Alt + R` | Reload Hyprland config |
+| `Super + Escape` | Reload Hyprland config |
+| `Super + 1..0` | Switch workspace |
+| `Super + Left/Right` | Switch workspace previous/next |
+| `Ctrl + Super + Left/Right` | Move window to previous/next workspace |
+| `Super + Alt + Left/Right/Up/Down` | Focus window direction |
+| `Ctrl + Alt + Left/Right/Up/Down` | Swap window direction |
+| `Ctrl + Shift + Escape` | Toggle system monitor workspace |
+| `XF86AudioRaiseVolume` / `XF86AudioLowerVolume` | Change volume |
+| `XF86AudioMute` | Toggle mute |
+| `XF86MonBrightnessUp` / `XF86MonBrightnessDown` | Change brightness |
+
+For the full picture, check `hypr/hyprland/keybinds.lua`, `hypr/variables.lua`, and `hypr/user.lua`.
+
 ## Font
 - Copyright 2024 The Doto Project Authors (https://github.com/oliverlalan/Doto)
 - Copyright 2016 The Space Mono Project Authors (https://github.com/googlefonts/spacemono)

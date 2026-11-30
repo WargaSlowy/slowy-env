@@ -227,7 +227,7 @@ PanelWindow {
                 x: modelData.x
                 y: modelData.y
                 sourceComponent: ({ weather: weatherW, calendar: calendarW, focus: focusW, cpu: cpuW, ram: ramW, gpu: gpuW, disk: diskW,
-                                    battery: batteryW, buds: budsW, player: playerW, system: systemW, cava: cavaW })[modelData.id] ?? null
+                                    battery: batteryW, player: playerW, system: systemW, cava: cavaW })[modelData.id] ?? null
             }
         }
 
@@ -522,28 +522,6 @@ PanelWindow {
                     Seg { width: parent.width; height: 6; n: 24; f: root.player?.lengthSupported && root.player.length > 0 ? Media.position / root.player.length : 0 } // firefox does not report length
                     Item { width: 1; height: 16 }
                     Controls { size: 22; play: 52 }
-                }
-            }
-        }
-
-        // earbuds as a ring; if absent, volume
-        Component {
-            id: budsW
-            W {
-                round: true
-                Ring { anchors { fill: parent; margins: 4 } f: root.buds ? root.buds.battery : Sys.vol }
-                Column {
-                    anchors.centerIn: parent
-                    Icon { anchors.horizontalCenter: parent.horizontalCenter; text: root.buds ? "\u{F02CB}" : "\u{F057E}"; font.pixelSize: 30 }
-                    Num { anchors.horizontalCenter: parent.horizontalCenter; topPadding: lead + 8; text: Math.round((root.buds ? root.buds.battery : Sys.vol) * 100); font.pixelSize: 54 }
-                    Lb {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        topPadding: 6
-                        width: 130
-                        horizontalAlignment: Text.AlignHCenter
-                        elide: Text.ElideRight
-                        text: root.buds?.name ?? "volume"
-                    }
                 }
             }
         }
