@@ -1,3 +1,5 @@
+[![join on discord](https://img.shields.io/badge/join_on_discord-5865F2?logo=discord&logoColor=white)](https://discord.gg/xkvjwsDrnx)
+
 ![image](.github/banner.png)
 
 Wayland dotfiles with Quickshell.
