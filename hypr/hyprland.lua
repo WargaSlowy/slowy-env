@@ -5,6 +5,22 @@ for k in pairs(package.loaded) do
     end
 end
 
+-- settings label binds from hyprctl binds -j: carry the global shortcut name into the bind description
+local rawGlobal = hl.dsp.global
+local rawBind   = hl.bind
+local globalNames = setmetatable({}, { __mode = "k" })
+function hl.dsp.global(name)
+    local d = rawGlobal(name)
+    globalNames[d] = name
+    return d
+end
+function hl.bind(chord, dispatcher, opts)
+    opts = opts or {}
+    local name = globalNames[dispatcher]
+    if name and not opts.description then opts.description = name end
+    return rawBind(chord, dispatcher, opts)
+end
+
 -- Monitor: scale is decided by hypr (the shell sets it later via Rules.monitor)
 hl.monitor({ output = "", mode = "highres", position = "auto", scale = "auto" })
 

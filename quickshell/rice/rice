@@ -25,7 +25,7 @@ term() {
     g=org.gnome.desktop.interface
     t=$(gsettings get $g gtk-theme)
     gsettings set $g gtk-theme Adwaita; gsettings set $g gtk-theme "$t"
-    gsettings set $g icon-theme Papirus-Dark; gsettings set $g icon-theme Rice
+    gsettings set $g icon-theme Mignon-pastel
 }
 
 # folders in the shell color (term/folders: grey, carmine... are Papirus colors): the Rice icon theme on top of Papirus-Dark, where folder-*/user-*

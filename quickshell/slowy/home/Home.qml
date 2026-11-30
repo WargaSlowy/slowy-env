@@ -41,12 +41,44 @@ PanelWindow {
         function onCpuChanged() { root.hist = root.hist.concat([SysStats.cpu]).slice(-34); }
     }
 
+    // dock apps (scrollable strip below notifications)
+    property var dockApps: []
+    Timer {
+        id: dockAppsTimer
+        interval: 300
+        running: true
+        onTriggered: {
+            const g = [["zen","\u{F0239}"],["firefox","\u{F0239}"],["helium","\u{F0239}"],["chrom","\u{F059F}"],["kitty","\u{F018D}"],["foot","\u{F018D}"],["spotify","\u{F04C7}"],["telegram","\u{F2C6}"],["codium","\u{F0A1E}"],["code","\u{F0A1E}"],["steam","\u{F04D3}"],["discord","\u{F066F}"],["vesktop","\u{F066F}"],["thunar","\u{F024B}"],["nautilus","\u{F024B}"],["files","\u{F024B}"],["settings","\u{F0493}"],["obsidian","\u{F082E}"]];
+            function slowyIcon(key) { return g.find(x => key.toLowerCase().includes(x[0]))?.[1] ?? ""; }
+            function map(e) { return { name: e.name, src: e.icon ? Quickshell.iconPath(e.icon, true) : "", glyph: slowyIcon(e.id + " " + e.name), run: () => root.safeLaunch(e) }; }
+            const all = DesktopEntries.applications.values.filter(e => !e.noDisplay);
+            const ids = Theme.state.dockIds ?? [];
+            if (ids.length > 0) {
+                const byId = new Map(all.map(e => [e.id, e]));
+                root.dockApps = ids.map(id => byId.get(id)).filter(Boolean).map(map);
+            } else {
+                root.dockApps = all.map(map).sort((a, b) => a.name.localeCompare(b.name)).slice(0, 24);
+            }
+        }
+    }
+    Connections { target: DesktopEntries.applications; function onValuesChanged() { dockAppsTimer.restart(); } }
+    Connections { target: Theme.state; function onDockIdsChanged() { dockAppsTimer.restart(); } }
+
     function week(d) { // ISO week
         const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
         t.setUTCDate(t.getUTCDate() + 4 - (t.getUTCDay() || 7));
         return Math.ceil(((t - Date.UTC(t.getUTCFullYear(), 0, 1)) / 86400000 + 1) / 7);
     }
     readonly property string hello: { const h = clock.date.getHours(); return h < 5 ? "Good night" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening"; }
+
+    readonly property bool asRoot: Quickshell.env("USER") === "root"
+    function safeLaunch(e) {
+        if (!asRoot) { e.execute(); return; }
+        const id = (e.id || "").replace(/\.desktop$/, "");
+        const uid = 1000;
+        const env = `XDG_RUNTIME_DIR=/run/user/${uid} WAYLAND_DISPLAY=${Quickshell.env("WAYLAND_DISPLAY") || "wayland-1"} DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus DISPLAY=${Quickshell.env("DISPLAY") || ":0"}`;
+        Hyprland.dispatch(`exec runuser -u arfyslowy -- env ${env} gtk-launch ${id}`);
+    }
 
     Stage {
         id: stage
@@ -85,6 +117,94 @@ PanelWindow {
             Meta { icon: "\u{F009A}"; text: `${Notes.list.length} notifications` }
             Meta { visible: Weather.ok; icon: Weather.slowy(Weather.now?.code ?? 0, Weather.now?.day); text: `${Math.round(Weather.now?.temp ?? 0)}° ${Weather.name(Weather.now?.code)}` }
             Meta { visible: !!root.buds; icon: "\u{F02CB}"; text: `${root.buds?.name ?? ""} · ${Math.round((root.buds?.battery ?? 0) * 100)}%` }
+        }
+
+        // dock-like scrollable app strip below notifications
+        Rectangle {
+            visible: Theme.state.showHomeDock && root.dockApps.length > 0
+            x: 190
+            y: 769 + root.textDrop
+            width: 6 * 52 + 5 * 8 + 24
+            height: 84
+            radius: 20
+            color: Theme.s1
+            border { width: 1; color: Theme.s2 }
+            clip: true
+
+            Flickable {
+                id: dockFlick
+                anchors { fill: parent; leftMargin: 12; rightMargin: 12; topMargin: 20; bottomMargin: 12 }
+                clip: true
+                contentWidth: dockRow.width
+                contentHeight: height
+                boundsBehavior: Flickable.StopAtBounds
+                flickableDirection: Flickable.HorizontalFlick
+                property real mouseContentX: -1
+                HoverHandler {
+                    id: dockHover
+                    onPointChanged: dockFlick.mouseContentX = point.position.x + dockFlick.contentX
+                    onHoveredChanged: if (!hovered) dockFlick.mouseContentX = -1
+                }
+                Connections { target: dockFlick; function onContentXChanged() { if (dockHover.hovered) dockFlick.mouseContentX = dockHover.point.position.x + dockFlick.contentX } }
+                NumberAnimation { id: dockScroll; target: dockFlick; property: "contentX"; duration: 180; easing.type: Easing.OutCubic }
+                WheelHandler {
+                    acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                    onWheel: event => {
+                        const dx = event.angleDelta.y !== 0 ? -event.angleDelta.y : -event.angleDelta.x;
+                        const max = Math.max(0, dockFlick.contentWidth - dockFlick.width);
+                        const from = dockScroll.running ? dockScroll.to : dockFlick.contentX;
+                        dockScroll.to = Math.max(0, Math.min(max, from + dx * 0.8));
+                        dockScroll.restart();
+                        event.accepted = true;
+                    }
+                }
+                Row {
+                    id: dockRow
+                    spacing: 8
+                    Repeater {
+                        model: root.dockApps
+                        delegate: Rectangle {
+                            required property int index
+                            required property var modelData
+                            readonly property real dockCenter: index * 60 + 26
+                            readonly property real dockDist: dockFlick.mouseContentX < 0 ? 999 : Math.abs(dockCenter - dockFlick.mouseContentX)
+                            readonly property real dockScale: dockFlick.mouseContentX < 0 ? 1 : Math.max(1, 1.5 - dockDist / 140)
+                            width: 52
+                            height: 52
+                            radius: 26
+                            scale: dockScale
+                            transformOrigin: Item.Bottom
+                            z: dockDist < 30 ? 2 : 1
+                            Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                            color: dockTap.hovered ? Theme.s2 : "transparent"
+                            Image {
+                                anchors.centerIn: parent
+                                visible: modelData && modelData.src !== ""
+                                source: modelData ? modelData.src : ""
+                                width: 30
+                                height: 30
+                                fillMode: Image.PreserveAspectFit
+                                smooth: true
+                            }
+                            Icon {
+                                anchors.centerIn: parent
+                                visible: modelData && modelData.src === "" && modelData.glyph !== ""
+                                text: modelData ? modelData.glyph : ""
+                                font.pixelSize: 24
+                                color: Theme.fg
+                            }
+                            Lb {
+                                anchors.centerIn: parent
+                                visible: modelData && modelData.src === "" && modelData.glyph === ""
+                                text: modelData ? (modelData.name || "?").slice(0, 1).toUpperCase() : "?"
+                                px: 14
+                            }
+                            HoverHandler { id: dockTap; cursorShape: Qt.PointingHandCursor }
+                            TapHandler { onTapped: if (modelData && modelData.run) modelData.run() }
+                        }
+                    }
+                }
+            }
         }
 
         // bento: 220 cells, 20 gap, 3×3 grid. Positions come from Theme.state.widgetSlots (settings), widths from Theme.kinds.

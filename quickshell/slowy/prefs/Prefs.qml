@@ -8,6 +8,7 @@ import qs
 import qs.components
 import qs.settings
 import "../slots.js" as Slots
+import "./keybinds.js" as K
 
 // slowy settings: Super+I. Not a form but objects. On the left a column of JetBrains Mono words, as in the power menu: the selection is large, with a red
 // dot. On the right the section live: home is a 3 x 3 bento layout, deck is a screen with a panel at the edge, windows is a desktop with gaps,
@@ -20,10 +21,10 @@ PanelWindow {
 
     property int sel: 0
     signal wallRequested // wallpaper is its own screen (wall/Walls), opened by shell.qml
-    readonly property var sections: ["HOME", "DECK", "BAR", "LOOK", "WINDOWS", "DISPLAY", "POWER", "INPUT", "IDLE", "SHELL", "LAUNCHER", "LOGIN"]
+    readonly property var sections: ["HOME", "DECK", "BAR", "LOOK", "WINDOWS", "DISPLAY", "POWER", "INPUT", "DOCKS", "IDLE", "SHELL", "LAUNCHER", "LOGIN", "KEYBIND"]
     readonly property string moves: "shift ←→ move · ↵ swap · del drop · drag"
     readonly property string rings: "drag round the rings · scroll"
-    readonly property var hints: [moves, moves, moves, "", rings, rings, "↵ or click a mode", rings, "drag the marks", "", ""]
+    readonly property var hints: [moves, moves, moves, "", rings, rings, "↵ or click a mode", rings, "", "drag the marks", "", "", "", "click a chord, then press keys · esc cancel · backspace reset"]
     readonly property var r: Rules.store
 
     // glyphs for home views, deck sections and the bar tray
@@ -303,49 +304,44 @@ PanelWindow {
                 width: parent.width
                 spacing: 60
 
-                Item {
-                    id: grid
-                    width: 536
-                    height: 536
-                    activeFocusOnTab: true
-                    Keys.onPressed: e => {
-                        const c = root.nav(e, "widgets", home.cur, Object.keys(Theme.kinds));
-                        if (c < 0) return;
-                        home.cur = c;
-                        e.accepted = true;
-                    }
-                    Repeater {
-                        model: 9
-                        Dots {
-                            required property int index
-                            x: index % 3 * 184
-                            y: Math.floor(index / 3) * 184
+                BentoCard {
+                    title: "layout"
+                    span: 2
+                    Item {
+                        id: grid
+                        width: Math.min(536, parent.width)
+                        height: width
+                        activeFocusOnTab: true
+                        Keys.onPressed: e => {
+                            const c = root.nav(e, "widgets", home.cur, Object.keys(Theme.kinds));
+                            if (c < 0) return;
+                            home.cur = c;
+                            e.accepted = true;
                         }
-                    }
-                    Repeater {
-                        model: home.placed
-                        Tile {
-                            x: modelData.col * 184
-                            y: modelData.row * 184
+                        Repeater {
+                            model: 9
+                            Dots {
+                                required property int index
+                                x: index % 3 * (grid.width / 3)
+                                y: Math.floor(index / 3) * (grid.width / 3)
+                            }
+                        }
+                        Repeater {
+                            model: home.placed
+                            Tile {
+                                cell: grid.width / 3 - 16
+                                gap: 16
+                                x: modelData.col * (grid.width / 3)
+                                y: modelData.row * (grid.width / 3)
+                            }
                         }
                     }
                 }
 
-                Column {
-                    width: 404
-                    spacing: 12
-                    Lb { text: "cells" }
-                    Row {
-                        spacing: 10
-                        Num { id: usedN; text: home.used; font.pixelSize: 150 }
-                        Num { anchors.baseline: usedN.baseline; text: "/9"; font.pixelSize: 54; color: Theme.mute }
-                    }
-                    Lb {
-                        width: parent.width
-                        elide: Text.ElideRight
-                        text: !home.cur_ ? "empty · ↵ adds one" : `${home.cur_.id} · ${home.cur_.span} cell${home.cur_.span > 1 ? "s" : ""}${home.cur_.fits ? "" : " · off grid"}`
-                    }
-                    Item { width: 1; height: 40 }
+                BentoCard {
+                    title: "cells"
+                    Num { id: usedN; text: home.used; font.pixelSize: 96 }
+                    Lb { width: parent.width; elide: Text.ElideRight; text: !home.cur_ ? "empty · ↵ adds one" : `${home.cur_.id} · ${home.cur_.span} cell${home.cur_.span > 1 ? "s" : ""}${home.cur_.fits ? "" : " · off grid"}` }
                     Lb { text: home.off.length ? `off grid · ${home.off.length}` : "everything fits" }
                     Flow {
                         width: parent.width
@@ -709,130 +705,111 @@ PanelWindow {
 
             Flow {
                 width: parent.width
-                spacing: 40
+                spacing: 12
 
-                Mini {
-                    width: Math.min(760, parent.width)
-                    Row {
-                        visible: Theme.state.showHomeClock
-                        x: 60
-                        y: 52
-                        Num { id: hrs; text: Theme.hh(clock.date); font.family: Theme.state.clockFont; font.pixelSize: Theme.state.clockSize * 0.4 }
-                        Num { text: ":"; font.family: Theme.state.clockFont; font.pixelSize: Theme.state.clockSize * 0.4; opacity: Theme.state.blink && look.dim ? 0.2 : 1 }
-                        Num { text: Qt.formatTime(clock.date, "mm"); font.family: Theme.state.clockFont; font.pixelSize: Theme.state.clockSize * 0.4 }
-                        Lb { visible: !Theme.state.clock24; anchors.baseline: hrs.baseline; leftPadding: 12; text: clock.date.getHours() < 12 ? "am" : "pm" }
+                BentoCard {
+                    title: "preview"
+                    span: 2
+                    Mini {
+                        width: Math.min(760, parent.width)
+                        Row {
+                            visible: Theme.state.showHomeClock
+                            x: 60
+                            y: 52
+                            Num { id: hrs; text: Theme.hh(clock.date); font.family: Theme.state.clockFont; font.pixelSize: Theme.state.clockSize * 0.4 }
+                            Num { text: ":"; font.family: Theme.state.clockFont; font.pixelSize: Theme.state.clockSize * 0.4; opacity: Theme.state.blink && look.dim ? 0.2 : 1 }
+                            Num { text: Qt.formatTime(clock.date, "mm"); font.family: Theme.state.clockFont; font.pixelSize: Theme.state.clockSize * 0.4 }
+                            Lb { visible: !Theme.state.clock24; anchors.baseline: hrs.baseline; leftPadding: 12; text: clock.date.getHours() < 12 ? "am" : "pm" }
+                        }
+                        Lb { visible: Theme.state.showHomeMeta; x: 64; y: 172 + parent.textDrop; text: Qt.locale("en_US").toString(clock.date, "dddd · d MMMM"); px: 11; font.family: Theme.state.metaFont }
+                        Text {
+                            visible: Theme.state.showHomeGreet
+                            x: 62
+                            y: 232 + parent.textDrop
+                            textFormat: Text.StyledText
+                            text: `${root.hello},<br><font color="${Theme.grey}">${root.who}.</font>`
+                            font { family: Theme.state.greetFont; pixelSize: 30; weight: Font.Light }
+                            lineHeight: 1.1
+                            color: Theme.fg
+                        }
+                        Lb { visible: Theme.state.showHomeMeta; x: 64; y: 300 + parent.textDrop; text: "0 notifications"; px: 9; font.family: Theme.state.metaFont }
+                        Seg { visible: Theme.state.edges; x: parent.width - 12; y: 140; width: 4; height: 200; n: 12; f: 0.6; vertical: true }
+                        Seg { visible: Theme.state.edges; x: 230; y: parent.height - 10; width: 300; height: 4; n: 24; f: 0.4 }
                     }
-                    Lb { visible: Theme.state.showHomeMeta; x: 64; y: 172 + parent.textDrop; text: Qt.locale("en_US").toString(clock.date, "dddd · d MMMM"); px: 11; font.family: Theme.state.metaFont }
-                    Text {
-                        visible: Theme.state.showHomeGreet
-                        x: 62
-                        y: 232 + parent.textDrop
-                        textFormat: Text.StyledText
-                        text: `${root.hello},<br><font color="${Theme.grey}">${root.who}.</font>`
-                        font { family: Theme.state.greetFont; pixelSize: 30; weight: Font.Light }
-                        lineHeight: 1.1
-                        color: Theme.fg
-                    }
-                    Lb { visible: Theme.state.showHomeMeta; x: 64; y: 300 + parent.textDrop; text: "0 notifications"; px: 9; font.family: Theme.state.metaFont }
-                    // Slowy strips: volume on the right, progress at the bottom
-                    Seg { visible: Theme.state.edges; x: parent.width - 12; y: 140; width: 4; height: 200; n: 12; f: 0.6; vertical: true }
-                    Seg { visible: Theme.state.edges; x: 230; y: parent.height - 10; width: 300; height: 4; n: 24; f: 0.4 }
                 }
 
-                Column {
-                    width: Math.min(360, parent.width)
-                    spacing: 0
-                    SettingRow {
-                        label: "scheme"
-                        Pick {
-                            label: ""
-                            opts: Theme.schemeNames
-                            cur: Math.max(0, Theme.schemeNames.indexOf(Theme.state.scheme))
-                            onPicked: i => { Theme.state.scheme = Theme.schemeNames[i]; Theme.apply() }
-                        }
+                BentoCard {
+                    title: "scheme"
+                    Pick {
+                        label: ""
+                        opts: Theme.schemeNames.map(n => Theme.schemeDisplayNames[n] ?? n)
+                        cur: Math.max(0, Theme.schemeNames.indexOf(Theme.state.scheme))
+                        onPicked: i => { Theme.state.scheme = Theme.schemeNames[i]; Theme.apply() }
                     }
-                    SettingRow {
-                        label: "home elements"
-                        Toggle { width: 200; text: "24 hours"; on: Theme.state.clock24; onFlip: Theme.state.clock24 = !Theme.state.clock24 }
-                        Toggle { width: 200; text: "blink"; on: Theme.state.blink; onFlip: Theme.state.blink = !Theme.state.blink }
-                        Toggle { width: 200; text: "edges"; on: Theme.state.edges; onFlip: Theme.state.edges = !Theme.state.edges }
-                        Toggle { width: 200; text: "show clock"; on: Theme.state.showHomeClock; onFlip: Theme.state.showHomeClock = !Theme.state.showHomeClock }
-                        Toggle { width: 200; text: "show greet"; on: Theme.state.showHomeGreet; onFlip: Theme.state.showHomeGreet = !Theme.state.showHomeGreet }
-                        Toggle { width: 200; text: "show meta"; on: Theme.state.showHomeMeta; onFlip: Theme.state.showHomeMeta = !Theme.state.showHomeMeta }
+                }
+
+                BentoCard {
+                    title: "wallpaper"
+                    Act {
+                        icon: "\u{F02E9}"
+                        text: "wallpaper"
+                        onHit: { root.close(); root.wallRequested(); }
                     }
-                    SettingRow {
-                        label: "wallpaper"
-                        Act {
-                            icon: "\u{F02E9}"
-                            text: "wallpaper"
-                            onHit: {
-                                root.close();
-                                root.wallRequested();
+                }
+
+                BentoCard {
+                    title: "home elements"
+                    span: 2
+                    Toggle { width: 180; text: "24 hours"; on: Theme.state.clock24; onFlip: Theme.state.clock24 = !Theme.state.clock24 }
+                    Toggle { width: 180; text: "blink"; on: Theme.state.blink; onFlip: Theme.state.blink = !Theme.state.blink }
+                    Toggle { width: 180; text: "edges"; on: Theme.state.edges; onFlip: Theme.state.edges = !Theme.state.edges }
+                    Toggle { width: 180; text: "show clock"; on: Theme.state.showHomeClock; onFlip: Theme.state.showHomeClock = !Theme.state.showHomeClock }
+                    Toggle { width: 180; text: "show greet"; on: Theme.state.showHomeGreet; onFlip: Theme.state.showHomeGreet = !Theme.state.showHomeGreet }
+                    Toggle { width: 180; text: "show meta"; on: Theme.state.showHomeMeta; onFlip: Theme.state.showHomeMeta = !Theme.state.showHomeMeta }
+                }
+
+                BentoCard {
+                    title: "fonts & clock"
+                    span: 2
+                    FontPick { label: "clock"; opts: Theme.fontNames; cur: Math.max(0, Theme.fontNames.indexOf(Theme.state.clockFont)); onPicked: i => Theme.state.clockFont = Theme.fontNames[i] }
+                    FontPick { label: "greet"; opts: Theme.fontNames; cur: Math.max(0, Theme.fontNames.indexOf(Theme.state.greetFont)); onPicked: i => Theme.state.greetFont = Theme.fontNames[i] }
+                    FontPick { label: "meta"; opts: Theme.fontNames; cur: Math.max(0, Theme.fontNames.indexOf(Theme.state.metaFont)); onPicked: i => Theme.state.metaFont = Theme.fontNames[i] }
+                    Dial { label: "clock size"; size: 80; from: 80; to: 520; step: 10; value: Theme.state.clockSize; onMoved: v => Theme.state.clockSize = v }
+                }
+
+                BentoCard {
+                    title: "greeting name"
+                    span: 2
+                    Rectangle {
+                        width: Math.min(520, parent.width)
+                        height: 64
+                        radius: 32
+                        color: Theme.s2
+                        border { width: name.activeFocus ? 1 : 0; color: Theme.fg }
+                        Lb { id: nameL; x: 24; anchors.verticalCenter: parent.verticalCenter; text: "name"; color: name.activeFocus ? Theme.fg : Theme.grey }
+                        TextInput {
+                            id: name
+                            anchors { left: nameL.right; leftMargin: 20; right: parent.right; rightMargin: 24; verticalCenter: parent.verticalCenter }
+                            text: Theme.state.name
+                            maximumLength: 24
+                            activeFocusOnTab: true
+                            font { family: Theme.ui; pixelSize: 22 }
+                            color: Theme.fg
+                            selectionColor: Theme.s3
+                            clip: true
+                            onTextEdited: Theme.state.name = text
+                            cursorDelegate: Rectangle {
+                                width: 2
+                                color: name.activeFocus ? Theme.red : "transparent"
+                                Timer { running: name.activeFocus; interval: 500; repeat: true; onTriggered: parent.opacity = 1 - parent.opacity }
                             }
-                        }
-                    }
-                }
-            }
-
-            SettingRow {
-                label: "fonts & clock"
-                FontPick {
-                    label: "clock"
-                    opts: Theme.fontNames
-                    cur: Math.max(0, Theme.fontNames.indexOf(Theme.state.clockFont))
-                    onPicked: i => Theme.state.clockFont = Theme.fontNames[i]
-                }
-                FontPick {
-                    label: "greet"
-                    opts: Theme.fontNames
-                    cur: Math.max(0, Theme.fontNames.indexOf(Theme.state.greetFont))
-                    onPicked: i => Theme.state.greetFont = Theme.fontNames[i]
-                }
-                FontPick {
-                    label: "meta"
-                    opts: Theme.fontNames
-                    cur: Math.max(0, Theme.fontNames.indexOf(Theme.state.metaFont))
-                    onPicked: i => Theme.state.metaFont = Theme.fontNames[i]
-                }
-                Dial {
-                    label: "clock size"; size: 80
-                    from: 80; to: 520; step: 10
-                    value: Theme.state.clockSize
-                    onMoved: v => Theme.state.clockSize = v
-                }
-            }
-
-            SettingRow {
-                label: "greeting name"
-                Rectangle {
-                    width: Math.min(520, parent.width)
-                    height: 72
-                    radius: 36
-                    color: Theme.s2
-                    border { width: name.activeFocus ? 1 : 0; color: Theme.fg }
-                    Lb { id: nameL; x: 30; anchors.verticalCenter: parent.verticalCenter; text: "name"; color: name.activeFocus ? Theme.fg : Theme.grey }
-                    TextInput {
-                        id: name
-                        anchors { left: nameL.right; leftMargin: 24; right: parent.right; rightMargin: 30; verticalCenter: parent.verticalCenter }
-                        text: Theme.state.name
-                        maximumLength: 24
-                        activeFocusOnTab: true
-                        font { family: Theme.ui; pixelSize: 24 }
-                        color: Theme.fg
-                        selectionColor: Theme.s3
-                        clip: true
-                        onTextEdited: Theme.state.name = text
-                        cursorDelegate: Rectangle {
-                            width: 2
-                            color: name.activeFocus ? Theme.red : "transparent"
-                            Timer { running: name.activeFocus; interval: 500; repeat: true; onTriggered: parent.opacity = 1 - parent.opacity }
-                        }
-                        Text { visible: !name.text; text: Quickshell.env("USER"); font: name.font; color: Theme.mute }
-                        Keys.onPressed: e => {
-                            if (e.key === Qt.Key_Up || e.key === Qt.Key_Down) root.go(root.sel + (e.key === Qt.Key_Up ? -1 : 1));
-                            else if (e.key === Qt.Key_Escape || e.key === Qt.Key_Return || e.key === Qt.Key_Enter) stage.forceActiveFocus();
-                            else return;
-                            e.accepted = true;
+                            Text { visible: !name.text; text: Quickshell.env("USER"); font: name.font; color: Theme.mute }
+                            Keys.onPressed: e => {
+                                if (e.key === Qt.Key_Up || e.key === Qt.Key_Down) root.go(root.sel + (e.key === Qt.Key_Up ? -1 : 1));
+                                else if (e.key === Qt.Key_Escape || e.key === Qt.Key_Return || e.key === Qt.Key_Enter) stage.forceActiveFocus();
+                                else return;
+                                e.accepted = true;
+                            }
                         }
                     }
                 }
@@ -846,43 +823,38 @@ PanelWindow {
 
             Flow {
                 width: parent.width
-                spacing: 40
+                spacing: 12
 
-                Mini {
-                    id: desk
-                    Repeater {
-                        model: 2
-                        Rectangle {
-                            id: wnd
-                            required property int index
-                            readonly property real o: gOut.v * desk.k
-                            readonly property real l: 78 * desk.k + o // bar 64 + margin 14
-                            readonly property real w: (desk.width - l - o - 2 * gIn.v * desk.k) / 2
-                            x: index ? l + w + 2 * gIn.v * desk.k : l
-                            y: o
-                            width: w
-                            height: desk.height - 2 * o
-                            radius: rnd.v * desk.k
-                            color: Theme.s1
-                            border { width: bord.v ? Math.max(1, bord.v * desk.k) : 0; color: index ? Theme.s3 : Theme.fg }
-                            Behavior on x { enabled: root.r.motion; NumberAnimation { duration: Theme.t; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.glide } }
-                            Behavior on y { enabled: root.r.motion; NumberAnimation { duration: Theme.t; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.glide } }
-                            Behavior on width { enabled: root.r.motion; NumberAnimation { duration: Theme.t; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.glide } }
-                            Behavior on height { enabled: root.r.motion; NumberAnimation { duration: Theme.t; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.glide } }
-
-                            Column {
-                                x: 20
-                                y: 20
-                                spacing: 9
-                                Lb { text: wnd.index ? "zen" : "kitty"; px: 10; color: wnd.index ? Theme.mute : Theme.grey }
-                                Repeater {
-                                    model: [0.7, 0.45, 0.85, 0.3, 0.6, 0.5]
-                                    Rectangle {
-                                        required property real modelData
-                                        width: (wnd.width - 40) * modelData
-                                        height: 5
-                                        radius: 2.5
-                                        color: Theme.s3
+                BentoCard {
+                    title: "preview"
+                    span: 2
+                    Mini {
+                        id: desk
+                        Repeater {
+                            model: 2
+                            Rectangle {
+                                id: wnd
+                                required property int index
+                                readonly property real o: gOut.v * desk.k
+                                readonly property real l: 78 * desk.k + o
+                                readonly property real w: (desk.width - l - o - 2 * gIn.v * desk.k) / 2
+                                x: index ? l + w + 2 * gIn.v * desk.k : l
+                                y: o
+                                width: w
+                                height: desk.height - 2 * o
+                                radius: rnd.v * desk.k
+                                color: Theme.s1
+                                border { width: bord.v ? Math.max(1, bord.v * desk.k) : 0; color: index ? Theme.s3 : Theme.fg }
+                                Behavior on x { enabled: root.r.motion; NumberAnimation { duration: Theme.t; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.glide } }
+                                Behavior on y { enabled: root.r.motion; NumberAnimation { duration: Theme.t; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.glide } }
+                                Behavior on width { enabled: root.r.motion; NumberAnimation { duration: Theme.t; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.glide } }
+                                Behavior on height { enabled: root.r.motion; NumberAnimation { duration: Theme.t; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.glide } }
+                                Column {
+                                    x: 20; y: 20; spacing: 9
+                                    Lb { text: wnd.index ? "zen" : "kitty"; px: 10; color: wnd.index ? Theme.mute : Theme.grey }
+                                    Repeater {
+                                        model: [0.7, 0.45, 0.85, 0.3, 0.6, 0.5]
+                                        Rectangle { required property real modelData; width: (wnd.width - 40) * modelData; height: 5; radius: 2.5; color: Theme.s3 }
                                     }
                                 }
                             }
@@ -890,21 +862,21 @@ PanelWindow {
                     }
                 }
 
-            }
+                BentoCard {
+                    title: "effects"
+                    Toggle { width: 180; text: "blur"; on: root.r.blur; onFlip: { root.r.blur = !root.r.blur; Theme.apply(); } }
+                    Toggle { width: 180; text: "shadow"; on: root.r.shadow; onFlip: { root.r.shadow = !root.r.shadow; Theme.apply(); } }
+                    Toggle { width: 180; text: "motion"; on: root.r.motion; onFlip: { root.r.motion = !root.r.motion; Rules.motion(); } }
+                }
 
-            SettingRow {
-                label: "effects"
-                Toggle { width: 200; text: "blur"; on: root.r.blur; onFlip: { root.r.blur = !root.r.blur; Theme.apply(); } }
-                Toggle { width: 200; text: "shadow"; on: root.r.shadow; onFlip: { root.r.shadow = !root.r.shadow; Theme.apply(); } }
-                Toggle { width: 200; text: "motion"; on: root.r.motion; onFlip: { root.r.motion = !root.r.motion; Rules.motion(); } }
-            }
-
-            SettingRow {
-                label: "layout"
-                Dial { id: gIn; label: "gaps in"; to: 30; value: root.r.gapsIn; onMoved: v => { root.r.gapsIn = v; Theme.apply(); } }
-                Dial { id: gOut; label: "gaps out"; to: 60; value: root.r.gapsOut; onMoved: v => { root.r.gapsOut = v; Theme.apply(); } }
-                Dial { id: bord; label: "border"; to: 6; n: 24; value: root.r.border; onMoved: v => { root.r.border = v; Theme.apply(); } }
-                Dial { id: rnd; label: "rounding"; to: 40; value: Theme.state.rounding; onMoved: v => Theme.state.rounding = v } // shell.qml calls Theme.apply itself
+                BentoCard {
+                    title: "layout"
+                    span: 2
+                    Dial { id: gIn; label: "gaps in"; to: 30; value: root.r.gapsIn; onMoved: v => { root.r.gapsIn = v; Theme.apply(); } }
+                    Dial { id: gOut; label: "gaps out"; to: 60; value: root.r.gapsOut; onMoved: v => { root.r.gapsOut = v; Theme.apply(); } }
+                    Dial { id: bord; label: "border"; to: 6; n: 24; value: root.r.border; onMoved: v => { root.r.border = v; Theme.apply(); } }
+                    Dial { id: rnd; label: "rounding"; to: 40; value: Theme.state.rounding; onMoved: v => Theme.state.rounding = v }
+                }
             }
         }
 
@@ -923,79 +895,57 @@ PanelWindow {
             readonly property int scaleIdx: { const v = em.scaleVal || 0; return v ? Math.max(0, Rules.scales.indexOf(String(v))) : 0; }
             caption: `display · ${monName.toLowerCase()} · ${em.refresh} hz`
 
-            SettingRow {
-                label: "monitor"
-                Pick {
-                    label: ""
-                    opts: Quickshell.screens.map(s => s.name)
-                    cur: disp.monIdx
-                    onPicked: i => { disp.monIdx = i }
-                }
-            }
-
             Flow {
                 width: parent.width
-                spacing: 20
-                Column {
-                    width: Math.min(420, parent.width)
-                    spacing: 8
-                    Rectangle {
-                        width: parent.width
-                        height: 262
-                        radius: 24
-                        color: Theme.bg
-                        border { width: 1; color: Theme.s3 }
-                        Image {
-                            readonly property real p: 5 * (em.scale || 1)
-                            anchors { fill: parent; margins: 14 }
-                            fillMode: Image.Tile
-                            source: "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${p}" height="${p}"><circle cx="${p / 2}" cy="${p / 2}" r="${p * 0.2}" fill="#${Theme.hex(Theme.mute)}"/></svg>`)
+                spacing: 12
+
+                BentoCard {
+                    title: "monitor"
+                    span: 2
+                    Pick {
+                        label: ""
+                        opts: Quickshell.screens.map(s => s.name)
+                        cur: disp.monIdx
+                        onPicked: i => { disp.monIdx = i }
+                    }
+                }
+
+                BentoCard {
+                    title: "resolution & scale"
+                    span: 2
+                    Drop { label: "scale"; opts: Rules.scales; cur: disp.scaleIdx; onPicked: i => Rules.setMonScale(disp.monName, i) }
+                    Drop {
+                        label: "res"
+                        opts: disp.resOpts.length ? disp.resOpts.map(r => r.w + "x" + r.h) : ["--"]
+                        cur: disp.resIdx
+                        onPicked: i => {
+                            const r = disp.resOpts[i]; if (!r) return;
+                            const hz = Rules.ratesFor(disp.monName, r.w, r.h);
+                            const pick = hz.indexOf(disp.em.refresh) >= 0 ? disp.em.refresh : hz[hz.length - 1];
+                            Rules.setMonMode(disp.monName, r.w, r.h, pick);
                         }
                     }
-                    Row {
-                        spacing: 14
-                        Num { id: resW; text: em.w ? Math.round(em.w / Math.max(em.scale, 1)) : "--"; font.pixelSize: 72 }
-                        Num { anchors.baseline: resW.baseline; text: "×"; font.pixelSize: 40; color: Theme.mute }
-                        Num { anchors.baseline: resW.baseline; text: em.h ? Math.round(em.h / Math.max(em.scale, 1)) : "--"; font.pixelSize: 72 }
-                    }
-                    Lb { text: "logical pixels" }
-                }
-
-            }
-
-            SettingRow {
-                label: "resolution & scale"
-                Pick { label: "scale"; opts: Rules.scales; cur: disp.scaleIdx; onPicked: i => Rules.setMonScale(disp.monName, i) }
-                Drop {
-                    label: "res"
-                    opts: disp.resOpts.length ? disp.resOpts.map(r => r.w + "x" + r.h) : ["--"]
-                    cur: disp.resIdx
-                    onPicked: i => {
-                        const r = disp.resOpts[i]; if (!r) return;
-                        const hz = Rules.ratesFor(disp.monName, r.w, r.h);
-                        const pick = hz.indexOf(disp.em.refresh) >= 0 ? disp.em.refresh : hz[hz.length - 1];
-                        Rules.setMonMode(disp.monName, r.w, r.h, pick);
+                    Drop {
+                        label: "hz"
+                        opts: disp.hzOpts.length ? disp.hzOpts.map(String) : ["--"]
+                        cur: disp.hzIdx
+                        onPicked: i => { const hz = disp.hzOpts[i]; if (hz) Rules.setMonMode(disp.monName, disp.em.w, disp.em.h, hz); }
                     }
                 }
-                Pick {
-                    label: "hz"
-                    opts: disp.hzOpts.length ? disp.hzOpts.map(String) : ["--"]
-                    cur: disp.hzIdx
-                    onPicked: i => { const hz = disp.hzOpts[i]; if (hz) Rules.setMonMode(disp.monName, disp.em.w, disp.em.h, hz); }
+
+                BentoCard {
+                    title: "brightness"
+                    visible: Sys.hasBri
+                    span: Sys.hasBri ? 1 : 1
+                    Dial { size: 180; n: 48; live: true; label: "level"; value: Math.round(Sys.bri * 100); onMoved: v => Sys.setBri(v / 100) }
+                    Pick { label: "step"; opts: ["2.5%", "5%", "10%"]; cur: [40, 20, 10].indexOf(Theme.state.briSteps); onPicked: i => Theme.state.briSteps = [40, 20, 10][i] }
                 }
-            }
 
-            SettingRow {
-                visible: Sys.hasBri
-                label: "brightness"
-                Dial { size: 220; n: 48; live: true; label: "level"; value: Math.round(Sys.bri * 100); onMoved: v => Sys.setBri(v / 100) }
-                Pick { label: "step"; opts: ["2.5%", "5%", "10%"]; cur: [40, 20, 10].indexOf(Theme.state.briSteps); onPicked: i => Theme.state.briSteps = [40, 20, 10][i] }
-            }
-
-            SettingRow {
-                label: "night light"
-                Toggle { text: "enabled"; on: Sys.night; onFlip: Sys.toggleNight() }
-                Dial { label: "warmth · k"; from: 2500; to: 6500; step: 100; value: root.r.warmth; onMoved: v => { root.r.warmth = v; if (root.r.night) Rules.night(); } }
+                BentoCard {
+                    title: "night light"
+                    Toggle { text: "enabled"; on: Sys.night; onFlip: Sys.toggleNight() }
+                    Dial { label: "warmth · k"; from: 2500; to: 6500; step: 100; value: root.r.warmth; onMoved: v => { root.r.warmth = v; if (root.r.night) Rules.night(); } }
+                }
             }
         }
 
@@ -1005,41 +955,50 @@ PanelWindow {
             k: 6
             caption: `power · ${Rules.modes[Rules.mode].what} · ${Rules.hz} hz`
 
-            Row {
-                spacing: 32
-                Repeater {
-                    model: Rules.modes.slice(0, Rules.modeCount)
-                    Rectangle {
-                        id: pc
-                        required property var modelData
-                        required property int index
-                        readonly property bool on: Rules.mode === index
-                        width: 230
-                        height: 230
-                        radius: 115
-                        color: on ? Theme.fg : Theme.s1
-                        border { width: activeFocus ? 2 : 1; color: activeFocus || on ? Theme.fg : Theme.s2 }
-                        Behavior on color { ColorAnimation { duration: Theme.t } }
-                        activeFocusOnTab: true
-                        Keys.onPressed: e => {
-                            if (e.key !== Qt.Key_Return && e.key !== Qt.Key_Enter && e.key !== Qt.Key_Space) return;
-                            Rules.setMode(index);
-                            e.accepted = true;
+            Flow {
+                width: parent.width
+                spacing: 12
+                BentoCard {
+                    title: "modes"
+                    span: 2
+                    Flow {
+                        width: parent.width
+                        spacing: 16
+                        Repeater {
+                            model: Rules.modes.slice(0, Rules.modeCount)
+                            Rectangle {
+                                id: pc
+                                required property var modelData
+                                required property int index
+                                readonly property bool on: Rules.mode === index
+                                width: 190
+                                height: 190
+                                radius: 95
+                                color: on ? Theme.fg : Theme.s1
+                                border { width: activeFocus ? 2 : 1; color: activeFocus || on ? Theme.fg : Theme.s2 }
+                                Behavior on color { ColorAnimation { duration: Theme.t } }
+                                activeFocusOnTab: true
+                                Keys.onPressed: e => {
+                                    if (e.key !== Qt.Key_Return && e.key !== Qt.Key_Enter && e.key !== Qt.Key_Space) return;
+                                    Rules.setMode(index);
+                                    e.accepted = true;
+                                }
+                                Ring { anchors { fill: parent; margins: 12 } n: 40; dot: 5; f: (pc.index + 1) / 4; on: pc.on ? Theme.ink : Theme.fg; off: pc.on ? Theme.mute : Theme.s3 }
+                                Column {
+                                    anchors.centerIn: parent
+                                    spacing: 8
+                                    Num { anchors.horizontalCenter: parent.horizontalCenter; text: pc.modelData.short; font.pixelSize: 44; color: pc.on ? Theme.ink : Theme.fg }
+                                    Lb { anchors.horizontalCenter: parent.horizontalCenter; text: pc.modelData.name; color: pc.on ? Theme.ink : Theme.grey }
+                                }
+                                TapHandler { onTapped: Rules.setMode(pc.index) }
+                                HoverHandler { cursorShape: Qt.PointingHandCursor }
+                            }
                         }
-                        Ring { anchors { fill: parent; margins: 14 } n: 40; dot: 6; f: (pc.index + 1) / 4; on: pc.on ? Theme.ink : Theme.fg; off: pc.on ? Theme.mute : Theme.s3 }
-                        Column {
-                            anchors.centerIn: parent
-                            spacing: 10
-                            Num { anchors.horizontalCenter: parent.horizontalCenter; text: pc.modelData.short; font.pixelSize: 54; color: pc.on ? Theme.ink : Theme.fg }
-                            Lb { anchors.horizontalCenter: parent.horizontalCenter; text: pc.modelData.name; color: pc.on ? Theme.ink : Theme.grey }
-                        }
-                        TapHandler { onTapped: Rules.setMode(pc.index) }
-                        HoverHandler { cursorShape: Qt.PointingHandCursor }
                     }
+                    Lb { width: parent.width; text: Rules.store.ultra ? `ultra · ${Rules.rates[0]} hz, no motion, no blur, no shadows — your settings come back when you leave` : "cpu profile only · hz, motion and looks stay yours" }
+                    Lb { visible: !PowerProfiles.hasPerformanceProfile; width: parent.width; text: "no performance profile on this machine" }
                 }
             }
-            Lb { text: Rules.store.ultra ? `ultra · ${Rules.rates[0]} hz, no motion, no blur, no shadows — your settings come back when you leave` : "cpu profile only · hz, motion and looks stay yours" }
-            Lb { visible: !PowerProfiles.hasPerformanceProfile; text: "no performance profile on this machine" }
         }
 
         // ---- INPUT: holding a key gives the first dot immediately, then a delay pause, then rate per second; on live rings ----
@@ -1055,220 +1014,371 @@ PanelWindow {
                 onTriggered: inp.n = (inp.n + 1) % 41
             }
 
-            Row {
-                spacing: 30
-                Rectangle {
-                    width: 110
-                    height: 110
-                    radius: 30
-                    color: inp.n ? Theme.fg : Theme.s1
-                    border { width: 1; color: Theme.s2 }
-                    Num { anchors.centerIn: parent; text: "A"; font.pixelSize: 54; color: inp.n ? Theme.ink : Theme.fg }
-                }
-                Column {
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: 16
+            Flow {
+                width: parent.width
+                spacing: 12
+
+                BentoCard {
+                    title: "preview"
+                    span: 2
                     Row {
-                        spacing: 6
-                        Repeater {
-                            model: 40
-                            Rectangle {
-                                required property int index
-                                width: 14
-                                height: 14
-                                radius: 7
-                                color: index < inp.n ? Theme.fg : Theme.s2
+                        spacing: 20
+                        Rectangle {
+                            width: 90; height: 90; radius: 24
+                            color: inp.n ? Theme.fg : Theme.s1
+                            border { width: 1; color: Theme.s2 }
+                            Num { anchors.centerIn: parent; text: "A"; font.pixelSize: 44; color: inp.n ? Theme.ink : Theme.fg }
+                        }
+                        Column {
+                            width: Math.max(180, parent.width - 110)
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 10
+                            Flow {
+                                width: parent.width
+                                spacing: 4
+                                Repeater {
+                                    model: 40
+                                    Rectangle { required property int index; width: 10; height: 10; radius: 5; color: index < inp.n ? Theme.fg : Theme.s2 }
+                                }
+                            }
+                            Lb { text: `hold a key · first, ${delay.v} ms, then ${rate.v} a second` }
+                        }
+                    }
+                }
+
+                BentoCard {
+                    title: "keyboard & pointer"
+                    span: 2
+                    Dial { id: delay; label: "delay · ms"; from: 150; to: 600; step: 10; value: root.r.repeatDelay; onMoved: v => { root.r.repeatDelay = v; Rules.input(); } }
+                    Dial { id: rate; label: "rate · /s"; from: 10; to: 60; value: root.r.repeatRate; onMoved: v => { root.r.repeatRate = v; Rules.input(); } }
+                    Dial { label: "scroll · %"; from: 10; to: 100; step: 5; value: root.r.scroll; onMoved: v => { root.r.scroll = v; Rules.input(); } }
+                    Dial { label: "pointer"; from: -100; to: 100; step: 5; value: root.r.sens; onMoved: v => { root.r.sens = v; Rules.input(); } }
+                }
+
+                BentoCard {
+                    title: "touchpad"
+                    Toggle { text: "natural scroll"; on: root.r.natural; onFlip: { root.r.natural = !root.r.natural; Rules.input(); } }
+                    Toggle { text: "tap to click"; on: root.r.tap; onFlip: { root.r.tap = !root.r.tap; Rules.input(); } }
+                    Toggle { text: "off while typing"; on: root.r.typingOff; onFlip: { root.r.typingOff = !root.r.typingOff; Rules.input(); } }
+                    Toggle { text: "flat accel"; on: root.r.flat; onFlip: { root.r.flat = !root.r.flat; Rules.input(); } }
+                }
+
+                BentoCard {
+                    title: "keyboard layout"
+                    Pick { label: "layout switch"; opts: Rules.switches.map(s => s[0]); cur: root.r.kbSwitch; onPicked: i => { root.r.kbSwitch = i; Rules.input(); } }
+                }
+            }
+        }
+
+        // ---- DOCKS: home dock strip apps ----
+        Page {
+            id: dockPage
+            k: 8
+            caption: "dock · pinned apps"
+            property string dockQ: ""
+
+            Flow {
+                width: parent.width
+                spacing: 12
+
+                BentoCard {
+                    title: "dock"
+                    span: 2
+                    Toggle { width: 180; text: "show dock"; on: Theme.state.showHomeDock; onFlip: Theme.state.showHomeDock = !Theme.state.showHomeDock }
+                    Lb { text: "empty = auto (24 apps). toggle to pin."; color: Theme.grey; px: 11 }
+                }
+
+                BentoCard {
+                    title: "apps"
+                    span: 2
+                    Rectangle {
+                        width: Math.min(360, parent.width)
+                        height: 44
+                        radius: 22
+                        color: Theme.s2
+                        border { width: dockSearch.activeFocus ? 1 : 0; color: Theme.fg }
+                        Lb { id: dockSearchL; x: 16; anchors.verticalCenter: parent.verticalCenter; text: "search"; color: dockSearch.activeFocus ? Theme.fg : Theme.grey; px: 11 }
+                        TextInput {
+                            id: dockSearch
+                            anchors { left: dockSearchL.right; leftMargin: 12; right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter }
+                            text: dockPage.dockQ
+                            font { family: Theme.ui; pixelSize: 16 }
+                            color: Theme.fg
+                            selectionColor: Theme.s3
+                            clip: true
+                            onTextEdited: dockPage.dockQ = text
+                            Text { visible: !dockSearch.text; text: "app name"; font: dockSearch.font; color: Theme.mute }
+                        }
+                    }
+                    Flickable {
+                        width: parent.width
+                        height: 320
+                        clip: true
+                        contentWidth: width
+                        contentHeight: dockPickCol.implicitHeight
+                        boundsBehavior: Flickable.StopAtBounds
+                        flickableDirection: Flickable.VerticalFlick
+                        Column {
+                            id: dockPickCol
+                            width: parent.width
+                            spacing: 6
+                            Repeater {
+                                model: DesktopEntries.applications.values.filter(e => !e.noDisplay && e.name.toLowerCase().includes(dockPage.dockQ.toLowerCase())).slice().sort((a, b) => a.name.localeCompare(b.name))
+                                delegate: Toggle {
+                                    required property var modelData
+                                    width: Math.min(320, dockPickCol.width)
+                                    text: modelData.name
+                                    on: (Theme.state.dockIds ?? []).includes(modelData.id)
+                                    onFlip: {
+                                        const ids = (Theme.state.dockIds ?? []).slice();
+                                        const i = ids.indexOf(modelData.id);
+                                        if (i >= 0) ids.splice(i, 1); else ids.push(modelData.id);
+                                        Theme.state.dockIds = ids;
+                                    }
+                                }
                             }
                         }
                     }
-                    Lb { text: `hold a key · first, ${delay.v} ms, then ${rate.v} a second` }
                 }
-            }
-            SettingRow {
-                label: "keyboard & pointer"
-                Dial { id: delay; label: "delay · ms"; from: 150; to: 600; step: 10; value: root.r.repeatDelay; onMoved: v => { root.r.repeatDelay = v; Rules.input(); } }
-                Dial { id: rate; label: "rate · /s"; from: 10; to: 60; value: root.r.repeatRate; onMoved: v => { root.r.repeatRate = v; Rules.input(); } }
-                Dial { label: "scroll · %"; from: 10; to: 100; step: 5; value: root.r.scroll; onMoved: v => { root.r.scroll = v; Rules.input(); } }
-                Dial { label: "pointer"; from: -100; to: 100; step: 5; value: root.r.sens; onMoved: v => { root.r.sens = v; Rules.input(); } }
-            }
-            SettingRow {
-                label: "touchpad"
-                Toggle { text: "natural scroll"; on: root.r.natural; onFlip: { root.r.natural = !root.r.natural; Rules.input(); } }
-                Toggle { text: "tap to click"; on: root.r.tap; onFlip: { root.r.tap = !root.r.tap; Rules.input(); } }
-                Toggle { text: "off while typing"; on: root.r.typingOff; onFlip: { root.r.typingOff = !root.r.typingOff; Rules.input(); } }
-                Toggle { text: "flat accel"; on: root.r.flat; onFlip: { root.r.flat = !root.r.flat; Rules.input(); } }
-            }
-            SettingRow {
-                label: "keyboard layout"
-                Pick { label: "layout switch"; opts: Rules.switches.map(s => s[0]); cur: root.r.kbSwitch; onPicked: i => { root.r.kbSwitch = i; Rules.input(); } }
             }
         }
 
         // ---- IDLE: minute scale without input. Dots dim on every event: awake to locked to screen off to asleep.
         // Labels are dragged along; beyond 60 is never ----
         Page {
-            k: 8
+            k: 9
             caption: "idle · minutes without input · hypridle"
 
-            Item {
-                id: line
-                width: 1000
-                height: 300
-                readonly property var at: [lk.v, dpms.v, zz.v]
+            Flow {
+                width: parent.width
+                spacing: 12
 
-                Repeater {
-                    model: 61
-                    Rectangle {
-                        required property int index
-                        readonly property int lvl: line.at.filter(m => m && m <= index).length
-                        x: index * 15 - 4
-                        y: 246
-                        width: 8
-                        height: 8
-                        radius: 4
-                        color: [Theme.fg, Theme.grey, Theme.mute, Theme.s3][lvl]
+                BentoCard {
+                    title: "timeline"
+                    span: 2
+                    Item {
+                        width: parent.width
+                        height: 300 * Math.min(1, parent.width / 1000)
+                        Item {
+                            id: line
+                            width: 1000
+                            height: 300
+                            scale: Math.min(1, parent.width / 1000)
+                            transformOrigin: Item.TopLeft
+                            readonly property var at: [lk.v, dpms.v, zz.v]
+
+                        Repeater {
+                            model: 61
+                            Rectangle {
+                                required property int index
+                                readonly property int lvl: line.at.filter(m => m && m <= index).length
+                                x: index * 15 - 4
+                                y: 246
+                                width: 8
+                                height: 8
+                                radius: 4
+                                color: [Theme.fg, Theme.grey, Theme.mute, Theme.s3][lvl]
+                            }
+                        }
+                        Rectangle { x: 62 * 15 - 7; y: 243; width: 14; height: 14; radius: 7; color: "transparent"; border { width: 1; color: Theme.mute } }
+                        Repeater {
+                            model: [0, 15, 30, 45, 60]
+                            Lb { required property int modelData; x: modelData * 15 - width / 2; y: 272; text: modelData; px: 10 }
+                        }
+                        Lb { x: 62 * 15 - width / 2; y: 272; text: "never"; px: 10 }
+
+                        Mark { id: lk; row: 0; label: "lock"; value: root.r.lockAfter; onMoved: v => { root.r.lockAfter = v; Rules.idle(); } }
+                        Mark { id: dpms; row: 1; label: "screen off"; value: root.r.dpmsAfter; onMoved: v => { root.r.dpmsAfter = v; Rules.idle(); } }
+                        Mark { id: zz; row: 2; label: Rules.hibernateOn ? "sleep · hibernate" : "sleep"; value: root.r.sleepAfter; onMoved: v => { root.r.sleepAfter = v; Rules.idle(); } }
+                        }
+                    }
+                    Flow {
+                        width: parent.width
+                        spacing: 16
+                        Repeater {
+                            model: [["awake", Theme.fg], ["locked", Theme.grey], ["dark", Theme.mute], ["asleep", Theme.s3]]
+                            Row {
+                                required property var modelData
+                                spacing: 8
+                                Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 8; height: 8; radius: 4; color: parent.modelData[1] }
+                                Lb { text: parent.modelData[0]; px: 10 }
+                            }
+                        }
                     }
                 }
-                // never is an empty ring beyond the scale
-                Rectangle { x: 62 * 15 - 7; y: 243; width: 14; height: 14; radius: 7; color: "transparent"; border { width: 1; color: Theme.mute } }
-                Repeater {
-                    model: [0, 15, 30, 45, 60]
-                    Lb { required property int modelData; x: modelData * 15 - width / 2; y: 272; text: modelData; px: 10 }
-                }
-                Lb { x: 62 * 15 - width / 2; y: 272; text: "never"; px: 10 }
 
-                Mark { id: lk; row: 0; label: "lock"; value: root.r.lockAfter; onMoved: v => { root.r.lockAfter = v; Rules.idle(); } }
-                Mark { id: dpms; row: 1; label: "screen off"; value: root.r.dpmsAfter; onMoved: v => { root.r.dpmsAfter = v; Rules.idle(); } }
-                Mark { id: zz; row: 2; label: Rules.hibernateOn ? "sleep · hibernate" : "sleep"; value: root.r.sleepAfter; onMoved: v => { root.r.sleepAfter = v; Rules.idle(); } }
-            }
-            Row {
-                spacing: 26
-                Repeater {
-                    model: [["awake", Theme.fg], ["locked", Theme.grey], ["dark", Theme.mute], ["asleep", Theme.s3]]
-                    Row {
-                        required property var modelData
-                        spacing: 10
-                        Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 8; height: 8; radius: 4; color: parent.modelData[1] }
-                        Lb { text: parent.modelData[0]; px: 10 }
-                    }
+                BentoCard {
+                    title: "options"
+                    Pick { label: "sleep into"; visible: Rules.canHibernate; opts: ["suspend", "hibernate"]; cur: root.r.hibernate ? 1 : 0; onPicked: i => { root.r.hibernate = i === 1; Rules.idle(); } }
+                    Toggle { text: "caffeine"; on: Sys.caffeine; onFlip: Sys.caffeine = !Sys.caffeine }
                 }
-            }
-            SettingRow {
-                label: "options"
-                Pick { label: "sleep into"; visible: Rules.canHibernate; opts: ["suspend", "hibernate"]; cur: root.r.hibernate ? 1 : 0; onPicked: i => { root.r.hibernate = i === 1; Rules.idle(); } }
-                Toggle { text: "caffeine"; on: Sys.caffeine; onFlip: Sys.caffeine = !Sys.caffeine }
             }
         }
 
         // ---- SHELL: rice mark and the current shell name; switching is in the Rice app ----
         Page {
-            k: 9
+            k: 10
             caption: "shell · quickshell"
 
-            Row {
-                spacing: 50
-                Image {
-                    width: 260
-                    height: 260
-                    source: "../assets/warga_slowy_logo.svg"
-                    sourceSize: Qt.size(260, 260)
-                    fillMode: Image.PreserveAspectFit
-                    smooth: true
-                }
-                Column {
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: 18
-                    Lb { text: "running now" }
-                    Num {
-                        text: root.meta.name ?? "SLOWY"
-                        font.family: "Bebas Neue"
-                        font.weight: Font.Normal
-                        font.variableAxes: ({})
-                        topPadding: 0
-                        bottomPadding: 0
-                        font.pixelSize: 140
-                    }
-                    Lb { text: root.meta.tagline ?? "" }
-                }
-            }
-            SettingRow {
-                label: "actions"
-                Act {
-                    visible: root.shells > 1
-                    icon: "\u{F04E1}"
-                    text: "switch shell"
-                    onHit: {
-                        root.close();
-                        Quickshell.execDetached(["qs", "-c", "rice"]);
+            Flow {
+                width: parent.width
+                spacing: 12
+                BentoCard {
+                    title: "shell"
+                    span: 2
+                    Row {
+                        spacing: 30
+                        Image {
+                            width: 180; height: 180
+                            source: "../assets/warga_slowy_logo.svg"
+                            sourceSize: Qt.size(180, 180)
+                            fillMode: Image.PreserveAspectFit
+                            smooth: true
+                        }
+                        Column {
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 10
+                            Lb { text: "running now" }
+                            Num { text: root.meta.name ?? "SLOWY"; font.family: "Bebas Neue"; font.weight: Font.Normal; font.variableAxes: ({}); topPadding: 0; bottomPadding: 0; font.pixelSize: 100 }
+                            Lb { text: root.meta.tagline ?? "" }
+                        }
                     }
                 }
-                Act { icon: "\u{F0450}"; text: "reload"; onHit: Quickshell.reload(false) }
-                Toggle { text: "do not disturb"; on: Theme.state.dnd; onFlip: Theme.state.dnd = !Theme.state.dnd }
+                BentoCard {
+                    title: "actions"
+                    span: 2
+                    Act { visible: root.shells > 1; icon: "\u{F04E1}"; text: "switch shell"; onHit: { root.close(); Quickshell.execDetached(["qs", "-c", "rice"]); } }
+                    Act { icon: "\u{F0450}"; text: "reload"; onHit: Quickshell.reload(false) }
+                    Toggle { text: "do not disturb"; on: Theme.state.dnd; onFlip: Theme.state.dnd = !Theme.state.dnd }
+                }
             }
         }
 
         // ---- LAUNCHER: app launcher style ----
         Page {
-            k: 10
+            k: 11
             caption: "launcher · style"
 
-            Column {
+            Flow {
                 width: parent.width
-                spacing: 0
-                SettingRow {
-                    label: "launcher ui"
-                    hint: "Super to open launcher · style applies immediately"
+                spacing: 12
+                BentoCard {
+                    title: "launcher ui"
+                    span: 2
                     Pick {
                         label: "style"
                         opts: ["classic", "compact", "visual"]
                         cur: Math.max(0, ["classic", "compact", "visual"].indexOf(Theme.state.launcherStyle))
                         onPicked: i => Theme.state.launcherStyle = ["classic", "compact", "visual"][i]
                     }
+                    Lb { width: parent.width; text: "Super to open launcher · style applies immediately"; color: Theme.grey }
                 }
             }
         }
 
         // ---- LOGIN: display manager before the desktop. Needs the admin password and a reboot or logout ----
         Page {
-            k: 11
+            k: 12
             caption: "login · before the desktop"
 
-            Row {
-                spacing: 50
-                Image {
-                    width: 260
-                    height: 260
-                    source: "../assets/warga_slowy_logo.svg"
-                    sourceSize: Qt.size(260, 260)
-                    fillMode: Image.PreserveAspectFit
-                    smooth: true
-                }
-                Column {
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: 16
-                    Text {
-                        text: "display manager"
-                        font { family: "Bebas Neue"; pixelSize: 64 }
-                        color: Theme.fg
-                    }
-                    SettingRow {
-                        label: "login"
-                        hint: (root.login === "slowy" ? "sddm · slowy theme" : "lightdm · endeavour default") + " · " + (root.loginBusy ? "waiting for authentication" : "applies on reboot or logout")
-                        Pick {
-                            label: "dm"
-                            opts: ["default", "slowy"]
-                            cur: root.login === "slowy" ? 1 : 0
-                            onPicked: i => root.setLogin(i === 1 ? "slowy" : "default")
+            Flow {
+                width: parent.width
+                spacing: 12
+                BentoCard {
+                    title: "display manager"
+                    span: 2
+                    Row {
+                        spacing: 24
+                        Image { width: 160; height: 160; source: "../assets/warga_slowy_logo.svg"; sourceSize: Qt.size(160, 160); fillMode: Image.PreserveAspectFit; smooth: true }
+                        Column {
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 10
+                            Text { text: "display manager"; font { family: "Bebas Neue"; pixelSize: 52 } color: Theme.fg }
+                            Pick {
+                                label: "dm"
+                                opts: ["default", "slowy"]
+                                cur: root.login === "slowy" ? 1 : 0
+                                onPicked: i => root.setLogin(i === 1 ? "slowy" : "default")
+                            }
+                            Lb { text: (root.login === "slowy" ? "sddm · slowy theme" : "lightdm · endeavour default") + " · " + (root.loginBusy ? "waiting for authentication" : "applies on reboot or logout"); color: root.loginBusy ? Theme.fg : Theme.grey }
+                            Lb { visible: root.loginError !== ""; text: root.loginError; color: Theme.red }
+                            Lb { text: "fallback from a tty: sudo systemctl enable --force lightdm"; color: Theme.grey }
                         }
                     }
                 }
             }
-            Lb {
-                visible: root.loginError !== ""
-                text: root.loginError
+        }
+
+        // chord capture: focus, then press modifiers + key. Escape cancels, Backspace restores the default
+        component KeyCap: Item {
+            id: cap
+            property string ident: ""
+            property string chord: ""
+            width: 220
+            height: 38
+            activeFocusOnTab: true
+            Keys.onPressed: e => {
+                if (e.key === Qt.Key_Escape) { stage.forceActiveFocus(); e.accepted = true; return; }
+                if (e.key === Qt.Key_Backspace) { Keybinds.clear(cap.ident); stage.forceActiveFocus(); e.accepted = true; return; }
+                const mods = K.qtMods(e.modifiers);
+                const key = K.qtKey(e.key, e.text);
+                if (!mods.length || !key) return;
+                Keybinds.set(cap.ident, K.chord(mods, key));
+                stage.forceActiveFocus();
+                e.accepted = true;
+            }
+            Rectangle {
+                anchors.fill: parent
+                radius: 12
+                color: cap.activeFocus ? Theme.s2 : "transparent"
+                border { width: 1; color: cap.activeFocus ? Theme.red : Theme.s2 }
+            }
+            Lb { anchors.centerIn: parent; text: cap.chord; color: cap.activeFocus ? Theme.fg : Theme.grey; px: 11 }
+            Rectangle {
+                visible: cap.activeFocus
+                anchors { right: parent.right; verticalCenter: parent.verticalCenter; rightMargin: 8 }
+                width: 8
+                height: 8
+                radius: 4
                 color: Theme.red
             }
-            Lb { text: "fallback from a tty: sudo systemctl enable --force lightdm"; color: Theme.grey }
+            TapHandler { onTapped: cap.forceActiveFocus() }
+        }
+
+        // ---- KEYBIND: shell actions read from hyprctl binds -j; overrides live in demonshot/keybinds.json ----
+        Page {
+            k: 13
+            caption: "keybind · shell actions · live hyprland binds"
+            onVisibleChanged: if (visible) Keybinds.refresh()
+
+            Flow {
+                width: parent.width
+                spacing: 12
+                BentoCard {
+                    title: "actions"
+                    span: 2
+                    Lb { width: parent.width; text: Keybinds.error || "super + i stays bound to settings until you change it"; color: Keybinds.error ? Theme.red : Theme.grey }
+                    Repeater {
+                        model: Keybinds.binds
+                        SettingRow {
+                            required property var modelData
+                            label: Keybinds.label(modelData)
+                            Lb { text: "chord"; color: Theme.mute; px: 10 }
+                            KeyCap { ident: K.identity(modelData); chord: Keybinds.chordOf(modelData) }
+                            Act { icon: root.icons.mode; text: "reset"; onHit: Keybinds.clear(K.identity(modelData)) }
+                        }
+                    }
+                    Act { icon: root.icons.mode; text: "reset all"; onHit: Keybinds.resetAll() }
+                }
+                BentoCard {
+                    title: "read only"
+                    span: 2
+                    Repeater {
+                        model: Keybinds.readonlyBinds
+                        SettingRow { required property var modelData; label: modelData.label; hint: modelData.reason }
+                    }
+                }
+            }
         }
     }
 
@@ -1276,6 +1386,28 @@ PanelWindow {
     // A page scrolls when its controls outgrow the stage; short pages keep their natural height.
     // Convention: settings pages are responsive. Use Flow { width: parent.width } for wrap groups,
     // cap fixed widths with Math.min(desired, parent.width), and let Page/Flickable handle overflow.
+    component BentoCard: Rectangle {
+        id: card
+        property string title: ""
+        property int span: 1
+        default property alias content: body.data
+        width: span >= 2 || (parent && parent.width < 620) ? (parent ? parent.width : 600) : Math.floor(((parent ? parent.width : 600) - 12) / 2)
+        radius: 24
+        color: "transparent"
+        border { width: 1; color: Theme.s2 }
+        clip: true
+        implicitHeight: col.implicitHeight + 36
+
+        Column {
+            id: col
+            x: 18; y: 18
+            width: parent.width - 36
+            spacing: 10
+            Lb { visible: card.title !== ""; text: card.title; color: Theme.grey; px: 11 }
+            Flow { id: body; width: parent.width; spacing: 10 }
+        }
+    }
+
     // table-like setting row: label | controls, wraps on narrow width
     component SettingRow: Item {
         id: sr
