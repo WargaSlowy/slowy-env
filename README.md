@@ -1,7 +1,5 @@
 ![image](.github/banner.png)
 
-Wayland dotfiles with Quickshell.
-
 ![bar_slowy_1.png](.github/showcase/bar_slowy_1.png)
 ![vdx_slowy_1.png](.github/showcase/vdx_slowy_1.png)
 
