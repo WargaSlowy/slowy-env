@@ -1,36 +1,36 @@
 /* slowy: colorscheme — Theme.apply() writes, do not edit by hand */
-@define-color accent_color #D3C6AA;
-@define-color accent_bg_color #D3C6AA;
-@define-color accent_fg_color #1E2326;
-@define-color destructive_color #E67E80;
-@define-color destructive_bg_color #E67E80;
-@define-color destructive_fg_color #1E2326;
-@define-color window_bg_color #1E2326;
-@define-color window_fg_color #D3C6AA;
-@define-color view_bg_color #1E2326;
-@define-color view_fg_color #D3C6AA;
-@define-color headerbar_bg_color #1E2326;
-@define-color headerbar_fg_color #D3C6AA;
-@define-color headerbar_border_color #1E2326;
-@define-color headerbar_backdrop_color #1E2326;
-@define-color popover_bg_color #1E2326;
-@define-color popover_fg_color #D3C6AA;
-@define-color dialog_bg_color #1E2326;
-@define-color dialog_fg_color #D3C6AA;
-@define-color card_bg_color #1E2326;
-@define-color card_fg_color #D3C6AA;
-@define-color sidebar_bg_color #1E2326;
-@define-color sidebar_fg_color #D3C6AA;
-@define-color sidebar_border_color #1E2326;
-@define-color sidebar_backdrop_color #1E2326;
-@define-color borders #9DA9A0;
-@define-color theme_bg_color #1E2326;
-@define-color theme_fg_color #D3C6AA;
-@define-color theme_base_color #1E2326;
-@define-color theme_text_color #D3C6AA;
-@define-color theme_selected_bg_color #D3C6AA;
-@define-color theme_selected_fg_color #1E2326;
-@define-color insensitive_fg_color #7A8478;
+@define-color accent_color #DADADA;
+@define-color accent_bg_color #DADADA;
+@define-color accent_fg_color #141B1E;
+@define-color destructive_color #E57474;
+@define-color destructive_bg_color #E57474;
+@define-color destructive_fg_color #141B1E;
+@define-color window_bg_color #141B1E;
+@define-color window_fg_color #DADADA;
+@define-color view_bg_color #141B1E;
+@define-color view_fg_color #DADADA;
+@define-color headerbar_bg_color #141B1E;
+@define-color headerbar_fg_color #DADADA;
+@define-color headerbar_border_color #141B1E;
+@define-color headerbar_backdrop_color #141B1E;
+@define-color popover_bg_color #141B1E;
+@define-color popover_fg_color #DADADA;
+@define-color dialog_bg_color #141B1E;
+@define-color dialog_fg_color #DADADA;
+@define-color card_bg_color #141B1E;
+@define-color card_fg_color #DADADA;
+@define-color sidebar_bg_color #141B1E;
+@define-color sidebar_fg_color #DADADA;
+@define-color sidebar_border_color #141B1E;
+@define-color sidebar_backdrop_color #141B1E;
+@define-color borders #B3B9B8;
+@define-color theme_bg_color #141B1E;
+@define-color theme_fg_color #DADADA;
+@define-color theme_base_color #141B1E;
+@define-color theme_text_color #DADADA;
+@define-color theme_selected_bg_color #DADADA;
+@define-color theme_selected_fg_color #141B1E;
+@define-color insensitive_fg_color #4A4A4A;
 
 window, popover, menu { font-family: "GeistMono Nerd Font"; }
 
@@ -41,10 +41,10 @@ entry { padding-left: 14px; padding-right: 14px; }
 .linked.vertical > button, .linked.vertical > entry { border-radius: 12px; }
 popover > contents, popover.background { border-radius: 24px; }
 
-switch:checked slider { background-color: #1E2326; }
+switch:checked slider { background-color: #141B1E; }
 
-scrollbar slider { border-radius: 999px; background-color: #7A8478; }
-scrollbar slider:hover, scrollbar slider:active { background-color: #9DA9A0; }
+scrollbar slider { border-radius: 999px; background-color: #4A4A4A; }
+scrollbar slider:hover, scrollbar slider:active { background-color: #B3B9B8; }
 
 .thunar paned > separator { min-width: 12px; background: none; box-shadow: none; }
 .thunar, .thunar window, .thunar grid, .thunar paned, .thunar notebook, .thunar stack,
@@ -52,19 +52,19 @@ scrollbar slider:hover, scrollbar slider:active { background-color: #9DA9A0; }
 .thunar .sidebar, .thunar .sidebar .view, .thunar .sidebar scrolledwindow, .thunar .sidebar viewport, .thunar .sidebar list, .thunar .sidebar row,
 .thunar placessidebar, .thunar placessidebar list, .thunar placessidebar row,
 .thunar toolbar, .thunar .location-toolbar, .thunar statusbar, .thunar headerbar {
-  background-color: #1E2326;
+  background-color: #141B1E;
   background-image: none;
 }
 .thunar .standard-view { border-radius: 28px; padding: 10px; margin: 0 12px 0 0; }
 .thunar .sidebar .view, .thunar placessidebar row { padding: 8px 12px; border-radius: 999px; }
-.thunar .path-bar-button { font-family: "Space Mono"; font-size: 12px; letter-spacing: 1px; padding: 6px 14px; background: none; background-color: #1E2326; box-shadow: none; border: none; }
-.thunar notebook header { background: none; background-color: #1E2326; box-shadow: none; border: none; }
-.thunar notebook header tab { border-radius: 999px; padding: 4px 16px; box-shadow: none; background: none; background-color: #1E2326; }
-.thunar statusbar { font-family: "Space Mono"; font-size: 11px; letter-spacing: 1.5px; color: #7A8478; padding: 6px 12px; }
-.thunar .rubberband { background-color: alpha(#D3C6AA, 0.08); border: 1px solid alpha(#D3C6AA, 0.4); }
-.thunar .standard-view .view:selected, .thunar .standard-view .view:selected *, .thunar iconview.view:selected, .thunar treeview.view:selected { background-color: #D3C6AA; color: #1E2326; }
+.thunar .path-bar-button { font-family: "Space Mono"; font-size: 12px; letter-spacing: 1px; padding: 6px 14px; background: none; background-color: #141B1E; box-shadow: none; border: none; }
+.thunar notebook header { background: none; background-color: #141B1E; box-shadow: none; border: none; }
+.thunar notebook header tab { border-radius: 999px; padding: 4px 16px; box-shadow: none; background: none; background-color: #141B1E; }
+.thunar statusbar { font-family: "Space Mono"; font-size: 11px; letter-spacing: 1.5px; color: #4A4A4A; padding: 6px 12px; }
+.thunar .rubberband { background-color: alpha(#DADADA, 0.08); border: 1px solid alpha(#DADADA, 0.4); }
+.thunar .standard-view .view:selected, .thunar .standard-view .view:selected *, .thunar iconview.view:selected, .thunar treeview.view:selected { background-color: #DADADA; color: #141B1E; }
 .thunar .standard-view .view:selected { border-radius: 14px; }
 .thunar .standard-view treeview.view:selected, .thunar .standard-view treeview.view:selected * { border-radius: 0; }
-.thunar .sidebar .view:selected, .thunar .sidebar row:selected, .thunar placessidebar row:selected { background-color: #D3C6AA; color: #1E2326; }
-.thunar .path-bar-button:checked { background-color: #D3C6AA; color: #1E2326; }
-.thunar notebook header tab:checked { background-color: #D3C6AA; color: #1E2326; }
+.thunar .sidebar .view:selected, .thunar .sidebar row:selected, .thunar placessidebar row:selected { background-color: #DADADA; color: #141B1E; }
+.thunar .path-bar-button:checked { background-color: #DADADA; color: #141B1E; }
+.thunar notebook header tab:checked { background-color: #DADADA; color: #141B1E; }
