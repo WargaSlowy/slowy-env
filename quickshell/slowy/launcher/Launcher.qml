@@ -16,9 +16,10 @@ PanelWindow {
     property int sel: 0
     readonly property var modes: ["apps", "run", "windows", "calc"]
     readonly property string query: root.ui === "visual" ? (vinput?.text ?? "") : input.text
-    readonly property string ui: Theme.state.launcherStyle || "classic"
-    readonly property int cols: ui === "compact" || ui === "visual" ? 1 : 6
-    readonly property int panelW: ui === "compact" ? 560 : ui === "visual" ? 980 : 860
+    readonly property string ui: Theme.state.launcherStyle === "visual" ? "visual" : "classic"
+    readonly property bool isClassic: ui === "classic"
+    readonly property int cols: 1
+    readonly property int panelW: ui === "visual" ? 980 : 560
     readonly property string wallUrl: {
         const p = Theme.wallSrc(Theme.state.wall);
         return p ? "file://" + p.split("/").map(encodeURIComponent).join("/") : "";
@@ -117,7 +118,7 @@ PanelWindow {
 
     property bool shown: false
     property real t: shown ? 1 : 0
-    Behavior on t { NumberAnimation { duration: Theme.t; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.glide } }
+    Behavior on t { NumberAnimation { duration: Theme.t; easing.type: Easing.OutCubic } }
 
     function open() {
         input.text = "";
@@ -184,7 +185,7 @@ PanelWindow {
     Rectangle {
         anchors.fill: parent
         color: Theme.scrim
-        opacity: root.t
+        opacity: root.isClassic ? 0 : root.t
         MouseArea { anchors.fill: parent; onClicked: root.close() }
     }
 
@@ -193,14 +194,14 @@ PanelWindow {
 
         Rectangle {
             id: panel
-            x: (stage.width - width) / 2
-            y: root.ui === "visual" ? (stage.height - height) / 2 + 24 * (1 - root.t) : 140 + 24 * (1 - root.t)
+            x: root.isClassic ? -(1 - root.t) * width : (stage.width - width) / 2
+            y: root.ui === "visual" ? (stage.height - height) / 2 + 24 * (1 - root.t) : root.isClassic ? 0 : 140 + 24 * (1 - root.t)
             width: root.panelW
-            height: root.ui === "visual" ? Math.min(stage.height - 160, 560) : Math.min(stage.height - 280, 30 + 66 + 20 + body.height + 34)
-            opacity: root.t
-            radius: root.ui === "visual" ? 20 : 44
-            color: root.ui === "visual" ? Theme.fade(Theme.bg, 0.88) : Theme.s1
-            border { width: 1; color: root.ui === "visual" ? Theme.fade(Theme.fg, 0.10) : Theme.s2 }
+            height: root.ui === "visual" ? Math.min(stage.height - 160, 560) : root.isClassic ? stage.height : Math.min(stage.height - 280, 30 + 66 + 20 + body.height + 34)
+            opacity: root.isClassic ? 1 : root.t
+            radius: root.ui === "visual" ? 20 : root.isClassic ? 0 : 44
+            color: root.ui === "visual" ? Theme.fade(Theme.bg, 0.88) : Theme.bg
+            border { width: root.isClassic ? 0 : 1; color: root.ui === "visual" ? Theme.fade(Theme.fg, 0.10) : Theme.s2 }
             clip: true
             MouseArea { anchors.fill: parent }
 
@@ -208,18 +209,24 @@ PanelWindow {
             Rectangle {
                 id: search
                 visible: root.ui !== "visual"
-                x: 34
-                y: 30
-                width: parent.width - 68
-                height: 66
-                radius: 33
+                x: root.isClassic ? 16 : 34
+                y: root.isClassic ? 16 : 30
+                width: parent.width - (root.isClassic ? 32 : 68)
+                height: root.isClassic ? 104 : 66
+                radius: root.isClassic ? 20 : 33
                 color: Theme.s2
 
-                Icon { id: lens; x: 24; anchors.verticalCenter: parent.verticalCenter; text: "\u{F0349}"; color: Theme.grey; font.pixelSize: 22 }
+                Icon { id: lens; x: 20; y: root.isClassic ? 20 : 0; anchors.verticalCenter: root.isClassic ? undefined : parent.verticalCenter; text: "\u{F0349}"; color: Theme.grey; font.pixelSize: 20 }
                 TextInput {
                     id: input
-                    anchors { left: lens.right; leftMargin: 16; right: chips.left; rightMargin: 12; verticalCenter: parent.verticalCenter }
-                    font { family: Theme.ui; pixelSize: 22 }
+                    anchors {
+                        left: lens.right; leftMargin: 14
+                        right: root.isClassic ? parent.right : chips.left
+                        rightMargin: root.isClassic ? 16 : 12
+                    }
+                    y: root.isClassic ? 18 : 0
+                    anchors.verticalCenter: root.isClassic ? undefined : parent.verticalCenter
+                    font { family: Theme.ui; pixelSize: root.isClassic ? 18 : 22 }
                     color: Theme.fg
                     selectionColor: Theme.s3
                     clip: true
@@ -250,18 +257,26 @@ PanelWindow {
                 }
                 Row {
                     id: chips
-                    anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
+                    anchors {
+                        left: root.isClassic ? parent.left : undefined
+                        leftMargin: root.isClassic ? 14 : 0
+                        right: root.isClassic ? undefined : parent.right
+                        rightMargin: root.isClassic ? 0 : 12
+                        verticalCenter: root.isClassic ? undefined : parent.verticalCenter
+                        bottom: root.isClassic ? parent.bottom : undefined
+                        bottomMargin: root.isClassic ? 12 : 0
+                    }
                     spacing: 6
                     Repeater {
                         model: root.modes
                         Rectangle {
                             required property string modelData
                             required property int index
-                            width: chip.width + 32
-                            height: chip.height + 20
+                            width: chip.width + 24
+                            height: chip.height + 14
                             radius: height / 2
                             color: root.mode === index ? Theme.fg : "transparent"
-                            Lb { id: chip; anchors.centerIn: parent; text: parent.modelData; px: 11; color: root.mode === parent.index ? Theme.ink : Theme.grey }
+                            Lb { id: chip; anchors.centerIn: parent; text: parent.modelData; px: 10; color: root.mode === parent.index ? Theme.ink : Theme.grey }
                             TapHandler { onTapped: { root.mode = parent.index; input.forceActiveFocus(); } }
                         }
                     }
@@ -271,10 +286,21 @@ PanelWindow {
             Flickable {
                 id: flick
                 visible: root.ui !== "visual"
-                anchors { left: parent.left; right: parent.right; top: search.bottom; bottom: parent.bottom; topMargin: 20; leftMargin: 34; rightMargin: 34; bottomMargin: 34 }
+                anchors { left: parent.left; right: parent.right; top: search.bottom; bottom: parent.bottom; topMargin: 16; leftMargin: root.isClassic ? 16 : 34; rightMargin: root.isClassic ? 36 : 34; bottomMargin: root.isClassic ? 16 : 34 }
                 contentHeight: body.height
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
+                onMovementStarted: wheelAnim.stop()
+                NumberAnimation { id: wheelAnim; target: flick; property: "contentY"; duration: 180; easing.type: Easing.OutCubic }
+                WheelHandler {
+                    onWheel: e => {
+                        const dy = e.angleDelta.y !== 0 ? e.angleDelta.y : e.angleDelta.x;
+                        const max = Math.max(0, flick.contentHeight - flick.height);
+                        wheelAnim.to = Math.max(0, Math.min(max, (wheelAnim.running ? wheelAnim.to : flick.contentY) - dy * 2.0));
+                        wheelAnim.restart();
+                        e.accepted = true;
+                    }
+                }
                 function ensure(y, h) {
                     if (y < contentY) contentY = y;
                     else if (y + h > contentY + height) contentY = y + h - height;
@@ -317,7 +343,7 @@ PanelWindow {
                             Grid {
                                 id: grid
                                 columns: root.cols
-                                rowSpacing: root.ui === "compact" ? 4 : 22
+                                rowSpacing: root.isClassic ? 4 : 22
                                 Repeater {
                                     model: block.modelData.items.length
                                     Cell { items: block.modelData.items }
@@ -328,22 +354,62 @@ PanelWindow {
                 }
             }
 
-            // alphabet on the right: letters in view are white; click jumps to the first entry for that letter
-            Column {
-                visible: root.mode === 0 && !root.query && !!root.allGrid && root.ui !== "compact" && root.ui !== "visual"
-                anchors { right: parent.right; rightMargin: 12; top: parent.top; topMargin: 130 }
-                spacing: 3
-                Repeater {
-                    model: [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"]
-                    Text {
-                        required property string modelData
-                        width: 12
-                        horizontalAlignment: Text.AlignHCenter
-                        text: modelData
-                        font { family: Theme.mono; pixelSize: 10 }
-                        color: root.range.includes(modelData) ? Theme.fg : Theme.mute
-                        TapHandler { onTapped: root.jump(parent.modelData) }
+            // alphabet index: click or drag to jump (Niagara-style), dock-like magnify to the side
+            Item {
+                id: alpha
+                visible: root.mode === 0 && !root.query && !!root.allGrid && root.ui !== "visual"
+                anchors { right: parent.right; rightMargin: root.isClassic ? 4 : 12; top: parent.top; topMargin: root.isClassic ? 140 : 130; bottom: parent.bottom; bottomMargin: 20 }
+                width: 32
+                property real mouseY: -1
+                readonly property var letters: [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"]
+                readonly property real step: alphaCol.height / Math.max(1, letters.length)
+
+                Column {
+                    id: alphaCol
+                    anchors { horizontalCenter: parent.horizontalCenter; top: parent.top }
+                    spacing: root.isClassic ? 2 : 3
+                    Repeater {
+                        model: alpha.letters
+                        Item {
+                            id: alphaItem
+                            required property string modelData
+                            required property int index
+                            readonly property real centerY: y + alphaCol.y + height / 2
+                            readonly property real dist: alpha.mouseY < 0 ? 999 : Math.abs(centerY - alpha.mouseY)
+                            readonly property real mag: alpha.mouseY < 0 ? 1 : Math.max(1, 1.8 - dist / 40)
+                            width: 32
+                            height: alphaLabel.implicitHeight
+                            z: dist < 20 ? 2 : 1
+
+                            Text {
+                                id: alphaLabel
+                                anchors.right: parent.right
+                                width: 32
+                                horizontalAlignment: Text.AlignHCenter
+                                text: alphaItem.modelData
+                                font { family: Theme.mono; pixelSize: root.isClassic ? 11 : 10 }
+                                color: root.range.includes(alphaItem.modelData) ? Theme.fg : Theme.mute
+                                transformOrigin: Item.Right
+                                scale: alphaItem.mag
+                                Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+                            }
+                        }
                     }
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    preventStealing: true
+                    hoverEnabled: true
+                    function pick(y) {
+                        const i = Math.max(0, Math.min(alpha.letters.length - 1, Math.floor((y - alphaCol.y) / alpha.step)));
+                        root.jump(alpha.letters[i]);
+                    }
+                    onPressed: e => { alpha.mouseY = e.y; pick(e.y); }
+                    onPositionChanged: e => { alpha.mouseY = e.y; if (pressed) pick(e.y); }
+                    onReleased: alpha.mouseY = -1
+                    onCanceled: alpha.mouseY = -1
+                    onExited: if (!pressed) alpha.mouseY = -1
                 }
             }
 
@@ -513,7 +579,7 @@ PanelWindow {
     readonly property Item allGrid: { const i = blocks.findIndex(b => b.all); return blockRep.count > i && i >= 0 ? blockRep.itemAt(i)?.g ?? null : null; }
     readonly property string range: {
         if (!allGrid || !allItems.length) return "";
-        const rh = root.ui === "compact" ? 52 : 120;
+        const rh = root.isClassic ? 52 : 120;
         const top = allGrid.mapToItem(body, 0, 0).y;
         const r0 = Math.max(0, Math.floor((flick.contentY - top) / rh)), r1 = Math.floor((flick.contentY + flick.height - top) / rh);
         const seen = allItems.slice(r0 * root.cols, (r1 + 1) * root.cols).map(a => a.name[0].toUpperCase());
@@ -523,7 +589,7 @@ PanelWindow {
         const i = allItems.findIndex(a => a.name[0].toUpperCase() >= l);
         if (i < 0) return;
         sel = allItems[i].k;
-        const rh = root.ui === "compact" ? 52 : 120;
+        const rh = root.isClassic ? 52 : 120;
         flick.contentY = Math.min(Math.max(0, flick.contentHeight - flick.height), allGrid.mapToItem(body, 0, 0).y + Math.floor(i / root.cols) * rh);
     }
 
@@ -534,7 +600,7 @@ PanelWindow {
         property var items: []
         readonly property var modelData: items[index] ?? ({ name: "", hl: [] })
         readonly property bool on: root.sel === modelData.k
-        readonly property bool compact: root.ui === "compact"
+        readonly property bool compact: root.isClassic
         width: body.width / root.cols
         height: compact ? 48 : 120
         onOnChanged: if (on) flick.ensure(mapToItem(body, 0, 0).y, height)
@@ -547,7 +613,7 @@ PanelWindow {
             }).join("");
         }
 
-        // compact: horizontal row
+        // list row
         Rectangle {
             visible: cell.compact
             anchors { fill: parent; leftMargin: 4; rightMargin: 4 }

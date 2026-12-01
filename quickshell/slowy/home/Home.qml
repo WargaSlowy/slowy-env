@@ -102,7 +102,7 @@ PanelWindow {
         Text {
             visible: Theme.state.showHomeGreet
             x: 188
-            y: 515 + root.textDrop
+            y: (Theme.state.showHomeMeta ? 515 : 448) + root.textDrop
             textFormat: Text.StyledText
             text: `${root.hello},<br><font color="${Theme.grey}">${Theme.state.name || Quickshell.env("USER")}.</font>`
             font { family: Theme.state.greetFont; pixelSize: 54; weight: Font.Light; letterSpacing: -1 }
@@ -112,7 +112,7 @@ PanelWindow {
         Row {
             visible: Theme.state.showHomeMeta
             x: 190
-            y: 720 + root.textDrop
+            y: (Theme.state.showHomeGreet ? 720 : 520) + root.textDrop
             spacing: 40
             Meta { icon: "\u{F009A}"; text: `${Notes.list.length} notifications` }
             Meta { visible: Weather.ok; icon: Weather.slowy(Weather.now?.code ?? 0, Weather.now?.day); text: `${Math.round(Weather.now?.temp ?? 0)}° ${Weather.name(Weather.now?.code)}` }
@@ -226,7 +226,7 @@ PanelWindow {
                 required property var modelData
                 x: modelData.x
                 y: modelData.y
-                sourceComponent: ({ weather: weatherW, calendar: calendarW, focus: focusW, cpu: cpuW, ram: ramW, gpu: gpuW, disk: diskW,
+                sourceComponent: ({ weather: weatherW, focus: focusW, cpu: cpuW, ram: ramW, gpu: gpuW, disk: diskW,
                                     battery: batteryW, player: playerW, system: systemW, cava: cavaW })[modelData.id] ?? null
             }
         }
@@ -252,38 +252,6 @@ PanelWindow {
                         width: Math.min(implicitWidth, 160) // circle chord at this height
                         elide: Text.ElideRight
                         text: Weather.ok ? `${Weather.name(Weather.now.code)} · ${Math.round(Weather.days[0]?.min)}°/${Math.round(Weather.days[0]?.max)}°` : "no sky"
-                    }
-                }
-            }
-        }
-
-        // calendar
-        Component {
-            id: calendarW
-            W {
-                Column {
-                    x: 24
-                    y: 24
-                    width: parent.width - 48
-                    Lb { text: root.en.monthName(clock.date.getMonth()) }
-                    Num { topPadding: lead + 8; text: clock.date.getDate(); font.pixelSize: 118 }
-                    Row {
-                        width: parent.width
-                        topPadding: 14
-                        Repeater {
-                            model: ["M", "T", "W", "T", "F", "S", "S"]
-                            Text {
-                                required property string modelData
-                                required property int index
-                                readonly property bool today: (clock.date.getDay() + 6) % 7 === index
-                                width: parent.width / 7
-                                horizontalAlignment: Text.AlignHCenter
-                                text: modelData
-                                font { family: Theme.mono; pixelSize: 11 }
-                                color: today ? Theme.fg : Theme.grey
-                                Rectangle { visible: parent.today; anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter } width: 10; height: 2; color: Theme.fg }
-                            }
-                        }
                     }
                 }
             }

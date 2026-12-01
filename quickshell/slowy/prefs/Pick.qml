@@ -12,7 +12,7 @@ Rectangle {
     property int cur: -1
     signal picked(int i)
 
-    readonly property real seg: 104
+    readonly property real seg: 140
     width: head.width + opts.length * seg + 8
     height: 64
     radius: 32

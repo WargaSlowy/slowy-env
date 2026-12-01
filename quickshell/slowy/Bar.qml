@@ -90,12 +90,12 @@ PanelWindow {
                             readonly property bool on: root.active === n
                             readonly property bool nums: Theme.state.barWs === "number"
                             anchors.verticalCenter: parent.verticalCenter
-                            width: nums ? 22 : (on ? 28 : 10)
-                            height: nums ? 22 : 10
+                            width: nums ? 22 : (on ? 44 : 22)
+                            height: nums ? 22 : 22
 
                             Rectangle {
                                 anchors.fill: parent
-                                radius: nums ? 11 : 5
+                                radius: nums ? 11 : 11
                                 color: ws.nums
                                     ? (ws.on ? Theme.fade(Theme.fg, 0.22) : Theme.fade(Theme.fg, ws.occ ? 0.12 : 0.06))
                                     : (ws.on ? Theme.fg : ws.occ ? Theme.fade(Theme.fg, 0.55) : Theme.fade(Theme.fg, 0.2))

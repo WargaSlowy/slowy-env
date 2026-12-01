@@ -29,7 +29,7 @@ PanelWindow {
 
     // glyphs for home views, deck sections and the bar tray
     readonly property var icons: ({
-        weather: "\u{F0595}", calendar: "\u{F00ED}", focus: "\u{F0150}", cpu: "\u{F061A}", ram: "\u{F035B}", gpu: "\u{F08AE}", disk: "\u{F02CA}",
+        weather: "\u{F0595}", focus: "\u{F0150}", cpu: "\u{F061A}", ram: "\u{F035B}", gpu: "\u{F08AE}", disk: "\u{F02CA}",
         battery: "\u{F0079}", player: "\u{F040A}", system: "\u{F0128}", cat: "\u{F011B}", cava: "\u{F0EA2}",
         clock: "\u{F0150}", perf: "\u{F04C5}", net: "\u{F05A9}", media: "\u{F075A}",
         layout: "\u{F030C}", pkg: "\u{F03D7}", wifi: "\u{F05A9}", bluetooth: "\u{F00AF}", sound: "\u{F057E}", notes: "\u{F009A}",
@@ -725,14 +725,14 @@ PanelWindow {
                         Text {
                             visible: Theme.state.showHomeGreet
                             x: 62
-                            y: 232 + parent.textDrop
+                            y: (Theme.state.showHomeMeta ? 232 : 172) + parent.textDrop
                             textFormat: Text.StyledText
                             text: `${root.hello},<br><font color="${Theme.grey}">${root.who}.</font>`
                             font { family: Theme.state.greetFont; pixelSize: 30; weight: Font.Light }
                             lineHeight: 1.1
                             color: Theme.fg
                         }
-                        Lb { visible: Theme.state.showHomeMeta; x: 64; y: 300 + parent.textDrop; text: "0 notifications"; px: 9; font.family: Theme.state.metaFont }
+                        Lb { visible: Theme.state.showHomeMeta; x: 64; y: (Theme.state.showHomeGreet ? 300 : 220) + parent.textDrop; text: "0 notifications"; px: 9; font.family: Theme.state.metaFont }
                         Seg { visible: Theme.state.edges; x: parent.width - 12; y: 140; width: 4; height: 200; n: 12; f: 0.6; vertical: true }
                         Seg { visible: Theme.state.edges; x: 230; y: parent.height - 10; width: 300; height: 4; n: 24; f: 0.4 }
                     }
@@ -1271,9 +1271,9 @@ PanelWindow {
                     span: 2
                     Pick {
                         label: "style"
-                        opts: ["classic", "compact", "visual"]
-                        cur: Math.max(0, ["classic", "compact", "visual"].indexOf(Theme.state.launcherStyle))
-                        onPicked: i => Theme.state.launcherStyle = ["classic", "compact", "visual"][i]
+                        opts: ["classic", "visual"]
+                        cur: Math.max(0, ["classic", "visual"].indexOf(Theme.state.launcherStyle))
+                        onPicked: i => Theme.state.launcherStyle = ["classic", "visual"][i]
                     }
                     Lb { width: parent.width; text: "Super to open launcher · style applies immediately"; color: Theme.grey }
                 }

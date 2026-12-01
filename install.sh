@@ -52,6 +52,7 @@ printf '  3. Install Quickshell if it is missing and an AUR helper is available\
 printf '  4. Enable NetworkManager and bluetooth services\n'
 printf '  5. Link the slowy Quickshell config into your system\n'
 printf '  6. Link terminal/app configs like starship, cava, btop, fastfetch, kitty, and ghostty\n'
+printf '  7. Link NvChad nvim config if Neovim is installed\n'
 printf '\n'
 
 info "packages that will be installed (if needed):"
@@ -168,6 +169,13 @@ link_term "$term_dir/gtk-3.0" "$HOME/.config/gtk-3.0"
 link_term "$term_dir/gtk-4.0" "$HOME/.config/gtk-4.0"
 link_term "$term_dir/qtengine.colors" "$HOME/.config/qtengine.colors"
 
+if command -v nvim >/dev/null 2>&1; then
+  info "neovim detected, linking NvChad pre-config..."
+  link_term "$SCRIPT_DIR/nvim" "$HOME/.config/nvim"
+else
+  warn "neovim not found, skipping nvim config (install neovim, then re-run to link $SCRIPT_DIR/nvim)"
+fi
+
 printf '\n'
 info "done"
 printf '  - system packages updated\n'
@@ -175,3 +183,4 @@ printf '  - required packages installed\n'
 printf '  - services enabled: NetworkManager, bluetooth\n'
 printf '  - quickshell config linked to: %s\n' "$target"
 printf '  - terminal/app configs linked where safe\n'
+printf '  - nvim config linked when neovim is present\n'

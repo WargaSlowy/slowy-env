@@ -26,9 +26,15 @@ Singleton {
             mute: "#3A435A", grey: "#f4f3ee", fg: "#f4f3ee", ink: "#101319", red: "#E34F4F",
             ansi: ["#171b24", "#E34F4F", "#69bfce", "#e37e4f", "#5679E3", "#956dca", "#5599E2", "#f4f3ee",
                    "#3A435A", "#DE2B2B", "#56B7C8", "#DE642B", "#3E66E0", "#885AC4", "#3F8CDE", "#DDDBCF"]
+        },
+        everforest_hard: {
+            bg: "#1e2326", s1: "#272e33", s2: "#2e383c", s3: "#9da9a0",
+            mute: "#7a8478", grey: "#9da9a0", fg: "#d3c6aa", ink: "#1e2326", red: "#e67e80",
+            ansi: ["#414b50", "#e67e80", "#a7c080", "#dbbc7f", "#7fbbb3", "#d699b6", "#83c092", "#d3c6aa",
+                   "#859289", "#e67e80", "#a7c080", "#dbbc7f", "#7fbbb3", "#d699b6", "#83c092", "#d3c6aa"]
         }
     })
-    readonly property var schemeDisplayNames: ({ everblush: "Everblush", aphelion: "Aphelion" })
+    readonly property var schemeDisplayNames: ({ everblush: "Everblush", aphelion: "Aphelion", everforest_hard: "Everforest Hard" })
     readonly property var scheme: schemes[st.scheme] ?? schemes.everblush
     readonly property var schemeNames: Object.keys(schemes)
 
@@ -151,7 +157,7 @@ Singleton {
             property bool dnd: false  // new ones are not shown, critical ones always
             property int unread: 0    // for the lock
             // ---- what settings (prefs) control ----
-            property var widgets: ["weather", "calendar", "cpu", "player", "system"] // home bento in order, see kinds
+            property var widgets: ["weather", "cpu", "player", "system"] // home bento in order, see kinds
             property var widgetSlots: [] // explicit 3 x 3 placement, row-major; widgets stays the ordered id list
             property bool clock24: true
             property bool blink: true      // clock colon blinks
@@ -188,7 +194,7 @@ Singleton {
             property string barStyle: "slowy" // bar style: slowy or vdx
             property string barOrient: "horizontal" // slowy bar: horizontal (top) | vertical (left)
             property string barY: "top" // horizontal bar edge: top | bottom
-            property string launcherStyle: "classic" // launcher ui: classic | compact | visual
+            property string launcherStyle: "classic" // launcher ui: classic | visual
             property string barWs: "circle" // workspace indicator: circle | number
             property int barRadius: 16        // vdx pill corner radius, px; 0 is square
             property int barBorder: 1         // vdx pill frame width, px; 0 removes it
@@ -209,7 +215,7 @@ Singleton {
     }
 
     // bento widgets: id to width in cells (3 columns x 3 rows of 220). What does not fit is not shown
-    readonly property var kinds: ({ weather: 1, calendar: 1, focus: 1, cpu: 1, ram: 1, gpu: 1, disk: 1, battery: 1, player: 2, system: 3, cava: 1 })
+    readonly property var kinds: ({ weather: 1, focus: 1, cpu: 1, ram: 1, gpu: 1, disk: 1, battery: 1, player: 2, system: 3, cava: 1 })
     // deck sections
     readonly property var decks: ["clock", "weather", "perf", "net", "media"]
     // bar tray
@@ -242,6 +248,12 @@ Singleton {
     FileView {
         id: qtengineColors
         path: Quickshell.env("HOME") + "/.config/qtengine.colors"
+        printErrors: false
+    }
+    // nvim: generated base46 theme — scheme.lua reloads it on slowy.json change
+    FileView {
+        id: nvimTheme
+        path: Quickshell.env("HOME") + "/.config/nvim/lua/themes/slowy_generated.lua"
         printErrors: false
     }
     // 16 ANSI colors of the selected scheme: pastel for the terminal only
@@ -550,5 +562,71 @@ ForegroundNormal=${scq(fg)}
 ForegroundPositive=${scq(link)}
 ForegroundVisited=${scq(link)}
 `);
+
+        // nvim: generated base46 theme for the active slowy scheme
+        const nv = c => sc(c);
+        const nvimLua = `-- slowy generated base46 theme — Theme.apply() writes, do not edit by hand
+local M = {}
+
+M.base_30 = {
+  white = "${nv(fg)}",
+  darker_black = "${nv(bg)}",
+  black = "${nv(bg)}",
+  black2 = "${nv(s1)}",
+  one_bg = "${nv(s1)}",
+  one_bg2 = "${nv(s2)}",
+  one_bg3 = "${nv(s2)}",
+  grey = "${nv(mute)}",
+  grey_fg = "${nv(grey)}",
+  grey_fg2 = "${nv(grey)}",
+  light_grey = "${nv(fg)}",
+  red = "${nv(red)}",
+  baby_pink = "${nv(red)}",
+  pink = "${nv(a[5])}",
+  line = "${nv(s2)}",
+  green = "${nv(a[2])}",
+  vibrant_green = "${nv(a[2])}",
+  nord_blue = "${nv(a[4])}",
+  blue = "${nv(a[4])}",
+  yellow = "${nv(a[3])}",
+  sun = "${nv(a[3])}",
+  purple = "${nv(a[5])}",
+  dark_purple = "${nv(a[5])}",
+  teal = "${nv(a[6])}",
+  orange = "${nv(a[3])}",
+  cyan = "${nv(a[6])}",
+  statusline_bg = "${nv(s1)}",
+  lightbg = "${nv(s2)}",
+  lightbg2 = "${nv(s1)}",
+  pmenu_bg = "${nv(s2)}",
+  folder_bg = "${nv(a[4])}",
+}
+
+M.base_16 = {
+  base00 = "${nv(bg)}",
+  base01 = "${nv(s1)}",
+  base02 = "${nv(s2)}",
+  base03 = "${nv(mute)}",
+  base04 = "${nv(grey)}",
+  base05 = "${nv(fg)}",
+  base06 = "${nv(fg)}",
+  base07 = "${nv(fg)}",
+  base08 = "${nv(red)}",
+  base09 = "${nv(a[3])}",
+  base0A = "${nv(a[3])}",
+  base0B = "${nv(a[2])}",
+  base0C = "${nv(a[6])}",
+  base0D = "${nv(a[4])}",
+  base0E = "${nv(a[5])}",
+  base0F = "${nv(red)}",
+}
+
+M.type = "dark"
+
+M = require("base46").override_theme(M, "slowy_generated")
+
+return M
+`;
+        nvimTheme.setText(nvimLua);
     }
 }
