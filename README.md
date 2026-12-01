@@ -17,6 +17,12 @@ Wayland dotfiles with Quickshell.
 | -------- | ------- |
 | ![greetings](.github/showcase/custom_greetings.png)  | ![config_settings](.github/showcase/config_settings.png)    |
 
+
+| file manager (Yazi)    | neovim |
+| -------- | ------- |
+| ![yazi](.github/showcase/yazi.png)  | ![config_settings](.github/showcase/neovim.png)    |
+
+
 **wallpaper changer**
 
 ![wallpaper_change](.github/showcase/wallpaper_changer.png)
@@ -85,10 +91,22 @@ ln -s "$(pwd)/quickshell/slowy" ~/.config/quickshell/slowy
 
 4. Take a look through the config and adjust anything that depends on your system, like paths, fonts, wallpapers, or monitor setup.
 
+## Font
+- Copyright 2024 The Doto Project Authors (https://github.com/oliverlalan/Doto)
+- Copyright 2016 The Space Mono Project Authors (https://github.com/googlefonts/spacemono)
+- Copyright 2016 Google Inc. & Colophon Foundry. Copyright 2017 Florian Karsten (https://github.com/floriankarsten/space-grotesk)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+https://openfontlicense.org
+
+font was used on this config check on directory: [sddm/slowy/fonts](sddm/slowy/fonts)
+
 ## Reference / inspiration
 
 - This config is based on and inspired by [Nebelung-cloud/glyph-rice](https://github.com/Nebelung-cloud/glyph-rice)
-- Some bar called vdx are improved, which is base from ![diominvd/vdx](https://github.com/diominvd/vdx)
+- Some bar called vdx are improved, which is base from [diominvd/vdx](https://github.com/diominvd/vdx)
+- Slowy bar inspired from cellestia, information [celestia-dots/shell](https://github.com/caelestia-dots/shell)
 - Colorscheme:
     - [Everblush](https://github.com/everblush)
     - [Aphelion from elenapan](https://github.com/elenapan/dotfiles)
