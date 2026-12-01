@@ -624,6 +624,7 @@ PanelWindow {
                         cur: Math.max(0, ["circle", "number"].indexOf(Theme.state.barWs))
                         onPicked: i => Theme.state.barWs = ["circle", "number"][i]
                     }
+                    Toggle { width: 180; text: "ws preview"; on: Theme.state.barWsPreview; onFlip: Theme.state.barWsPreview = !Theme.state.barWsPreview }
                     Pick {
                         visible: Theme.state.barStyle === "vdx"
                         label: "bar radius"

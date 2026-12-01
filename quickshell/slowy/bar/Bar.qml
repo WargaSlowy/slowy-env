@@ -721,15 +721,18 @@ PanelWindow {
                 : Qt.rect(root.wsPreviewX - (wsPop.implicitWidth / Theme.s) / 2, stage.height + 8, 1, 1))
         anchor.edges: Edges.Top | Edges.Left
         anchor.gravity: Edges.Bottom | Edges.Right
-        implicitWidth: Math.ceil(320 * Theme.s)
+        readonly property bool mini: Theme.state.barWsPreview
+        readonly property real pw: 320
+        readonly property real ph: mini ? Math.round(pw * ((root.screen?.height ?? 1080) / Math.max(1, root.screen?.width ?? 1920))) : 0
+        implicitWidth: Math.ceil(pw * Theme.s)
         implicitHeight: Math.ceil(wsCard.height * Theme.s)
         color: "transparent"
 
         Stage {
             Rectangle {
                 id: wsCard
-                width: 320
-                height: wsCol.height + 32
+                width: wsPop.pw
+                height: wsPop.mini ? (wsTitle.height + wsPop.ph + 32) : (wsCol.height + 32)
                 radius: 20
                 color: Theme.bg
                 border { width: 1; color: Theme.s2 }
@@ -737,8 +740,85 @@ PanelWindow {
                 transform: Translate { x: root.vert ? -12 * (1 - wsPop.t) : 0; y: root.vert ? 0 : (root.bottom ? 12 * (1 - wsPop.t) : -12 * (1 - wsPop.t)) }
                 HoverHandler { id: wsPopHov }
 
+                Lb { id: wsTitle; x: 16; y: 14; visible: wsPop.mini; text: "workspace " + root.wsPreviewN; px: 10; color: Theme.grey }
+
+                Item {
+                    id: wsMini
+                    visible: wsPop.mini
+                    x: 16
+                    y: wsTitle.y + wsTitle.height + 8
+                    width: wsPop.pw - 32
+                    height: wsPop.ph
+                    clip: true
+                    readonly property real mw: Math.max(1, root.screen?.width ?? 1920)
+                    readonly property real mh: Math.max(1, root.screen?.height ?? 1080)
+                    readonly property real sx: width / mw
+                    readonly property real sy: height / mh
+
+                    // monitor screen
+                    Rectangle { anchors.fill: parent; radius: 8; color: Theme.bg }
+                    Image {
+                        anchors.fill: parent
+                        visible: !!Theme.state.wall
+                        source: Theme.state.wall ? ("file://" + Theme.wallSrc(Theme.state.wall).split("/").map(encodeURIComponent).join("/")) : ""
+                        fillMode: Image.PreserveAspectCrop
+                        asynchronous: true
+                        opacity: 0.35
+                    }
+                    Rectangle { anchors.fill: parent; radius: 8; color: "transparent"; border { width: 1; color: Theme.s2 } }
+
+                    // bar
+                    Rectangle {
+                        readonly property bool v: Theme.state.barOrient === "vertical"
+                        readonly property bool btm: !v && Theme.state.barY === "bottom"
+                        x: v ? 0 : 0
+                        y: v ? 0 : (btm ? wsMini.height - 44 * wsMini.sy : 0)
+                        width: v ? 48 * wsMini.sx : wsMini.width
+                        height: v ? wsMini.height : 44 * wsMini.sy
+                        color: Theme.s1
+                        opacity: 0.95
+                    }
+
+                    // windows
+                    Repeater {
+                        model: root.wsPreviewWins
+                        Rectangle {
+                            required property var modelData
+                            readonly property var at: modelData.lastIpcObject?.at ?? [0, 0]
+                            readonly property var sz: modelData.lastIpcObject?.size ?? [100, 100]
+                            readonly property real mx: root.screen?.x ?? 0
+                            readonly property real my: root.screen?.y ?? 0
+                            x: Math.max(0, (at[0] - mx) * wsMini.sx)
+                            y: Math.max(0, (at[1] - my) * wsMini.sy)
+                            width: Math.max(10, Math.min(wsMini.width - x, sz[0] * wsMini.sx))
+                            height: Math.max(8, Math.min(wsMini.height - y, sz[1] * wsMini.sy))
+                            radius: 3
+                            color: winHov.hovered ? Theme.fade(Theme.s3, 0.95) : Theme.fade(Theme.s2, 0.92)
+                            border { width: 1; color: Theme.fade(Theme.fg, 0.2) }
+                            HoverHandler { id: winHov; cursorShape: Qt.PointingHandCursor }
+                            TapHandler {
+                                onTapped: {
+                                    const tl = parent.modelData;
+                                    root.wsPreviewOpen = false; root.wsPreviewN = -1;
+                                    const ws = tl.workspace?.id ?? tl.lastIpcObject?.workspace?.id;
+                                    if (ws !== undefined) Hyprland.dispatch(`hl.dsp.focus({ workspace = "${ws}" })`);
+                                    if (tl.activate) tl.activate(); else Hyprland.dispatch(`focuswindow address:${tl.address}`);
+                                }
+                            }
+                            Image {
+                                anchors.centerIn: parent
+                                width: Math.min(14, parent.width - 4); height: width
+                                visible: status === Image.Ready && parent.width > 16 && parent.height > 14
+                                source: Theme.appIcon(parent.modelData.lastIpcObject?.class ?? "", parent.modelData.lastIpcObject?.initialClass, parent.modelData.appId)
+                                sourceSize: Qt.size(16, 16); asynchronous: true
+                            }
+                        }
+                    }
+                }
+
                 Column {
                     id: wsCol
+                    visible: !wsPop.mini
                     x: 16; y: 16
                     width: parent.width - 32
                     spacing: 8

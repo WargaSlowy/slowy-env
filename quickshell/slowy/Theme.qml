@@ -196,6 +196,7 @@ Singleton {
             property string barY: "top" // horizontal bar edge: top | bottom
             property string launcherStyle: "classic" // launcher ui: classic | visual
             property string barWs: "circle" // workspace indicator: circle | number
+            property bool barWsPreview: false // hover workspace: show mini workspace preview
             property int barRadius: 16        // vdx pill corner radius, px; 0 is square
             property int barBorder: 1         // vdx pill frame width, px; 0 removes it
             property int pillHeight: 32       // vdx pill height at rest, px

@@ -18,6 +18,8 @@ PanelWindow {
     readonly property string query: root.ui === "visual" ? (vinput?.text ?? "") : input.text
     readonly property string ui: Theme.state.launcherStyle === "visual" ? "visual" : "classic"
     readonly property bool isClassic: ui === "classic"
+    readonly property bool barAtTop: Theme.state.barOrient !== "vertical" && Theme.state.barY === "top"
+    readonly property bool barAtBottom: Theme.state.barOrient !== "vertical" && Theme.state.barY === "bottom"
     readonly property int cols: 1
     readonly property int panelW: ui === "visual" ? 980 : 560
     readonly property string wallUrl: {
@@ -194,16 +196,23 @@ PanelWindow {
 
         Rectangle {
             id: panel
-            x: root.isClassic ? -(1 - root.t) * width : (stage.width - width) / 2
-            y: root.ui === "visual" ? (stage.height - height) / 2 + 24 * (1 - root.t) : root.isClassic ? 0 : 140 + 24 * (1 - root.t)
+            x: root.isClassic ? 0 : (stage.width - width) / 2
+            y: root.ui === "visual"
+                ? (stage.height - height) / 2 + 24 * (1 - root.t)
+                : root.isClassic
+                    ? (root.barAtBottom
+                        ? stage.height - 44 - root.t * height
+                        : 44 - (1 - root.t) * height)
+                    : 140 + 24 * (1 - root.t)
             width: root.panelW
-            height: root.ui === "visual" ? Math.min(stage.height - 160, 560) : root.isClassic ? stage.height : Math.min(stage.height - 280, 30 + 66 + 20 + body.height + 34)
+            height: root.ui === "visual" ? Math.min(stage.height - 160, 560) : root.isClassic ? stage.height - 44 : Math.min(stage.height - 280, 30 + 66 + 20 + body.height + 34)
             opacity: root.isClassic ? 1 : root.t
             radius: root.ui === "visual" ? 20 : root.isClassic ? 0 : 44
             color: root.ui === "visual" ? Theme.fade(Theme.bg, 0.88) : Theme.bg
             border { width: root.isClassic ? 0 : 1; color: root.ui === "visual" ? Theme.fade(Theme.fg, 0.10) : Theme.s2 }
             clip: true
             MouseArea { anchors.fill: parent }
+            Rectangle { visible: root.isClassic; anchors { top: parent.top; bottom: parent.bottom; right: parent.right } width: 1; color: Theme.s2 }
 
             // search: pill, red caret, mode chips
             Rectangle {

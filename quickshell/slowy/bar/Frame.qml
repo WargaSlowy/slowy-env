@@ -15,7 +15,7 @@ PanelWindow {
     anchors { top: true; bottom: true; left: true; right: true }
     color: "transparent"
     WlrLayershell.namespace: "slowy-frame"
-    WlrLayershell.layer: deckOpen ? WlrLayer.Top : WlrLayer.Bottom
+    WlrLayershell.layer: (deckOpen || launcherOpen) ? WlrLayer.Top : WlrLayer.Bottom
     WlrLayershell.exclusionMode: ExclusionMode.Ignore
     mask: Region {
         x: 0
@@ -27,6 +27,12 @@ PanelWindow {
             y: root.deckAtTop ? 0 : Math.max(0, panel.y * Theme.s - 20)
             width: Math.min(root.width, panel.width * Theme.s + 40)
             height: root.deckOpen ? (root.deckAtTop ? Math.min(root.height, panel.y * Theme.s + panel.height * Theme.s + 20) : root.height - Math.max(0, panel.y * Theme.s - 20)) : 0
+        }
+        Region {
+            x: 0
+            y: Math.max(0, root.lTop - 20)
+            width: root.launcherOpen ? Math.min(root.width, root.lW * root.lt + 20) : 0
+            height: root.launcherOpen ? Math.min(root.height, root.lH + 40) : 0
         }
     }
 
@@ -50,6 +56,16 @@ PanelWindow {
 
     readonly property var deckIds: Theme.state.deck.filter(id => Theme.decks.includes(id))
     readonly property int deckH: 232
+
+    property var launcher: null
+    readonly property bool launcherOpen: !!(launcher && launcher.shown && launcher.ui === "classic")
+    property real lt: launcherOpen ? 1 : 0
+    Behavior on lt { NumberAnimation { duration: Theme.t; easing.type: Easing.OutCubic } }
+    readonly property real lW: 560 * Theme.s
+    readonly property real lTop: root.top
+    readonly property real lBot: root.bottomBar ? root.height - root.barH : root.height - root.b
+    readonly property real lH: Math.max(0, lBot - lTop)
+    readonly property real lR: 24 * Theme.s
 
     Binding { target: Sys; property: "deckOpen"; value: root.deckOpen }
     Binding { target: SysStats; property: "perf"; value: root.deckOpen }
@@ -119,6 +135,14 @@ PanelWindow {
                             p += ` L ${dl} ${bot - drr} Q ${dl} ${bot} ${dl - drr} ${bot}`;
                         }
                         p += ` L ${left + ir} ${bot} Q ${left} ${bot} ${left} ${bot - ir}`;
+                        if (root.lt > 0.01 && root.lW > 2) {
+                            const lr = Math.min(root.lR, root.lW / 2, root.lH / 2);
+                            const ll = left + root.lW * root.lt;
+                            p += ` L ${left} ${root.lBot - lr} Q ${left} ${root.lBot} ${left + lr} ${root.lBot}`;
+                            p += ` L ${ll - lr} ${root.lBot} Q ${ll} ${root.lBot} ${ll} ${root.lBot - lr}`;
+                            p += ` L ${ll} ${root.lTop + lr} Q ${ll} ${root.lTop} ${ll - lr} ${root.lTop}`;
+                            p += ` L ${left + lr} ${root.lTop} Q ${left} ${root.lTop} ${left} ${root.lTop - lr}`;
+                        }
                         p += ` L ${left} ${top + ir} Q ${left} ${top} ${left + ir} ${top} Z`;
                         return p;
                     }
@@ -156,7 +180,16 @@ PanelWindow {
                             p += ` L ${dl + drr} ${dt} Q ${dl} ${dt} ${dl} ${dt + drr}`;
                             p += ` L ${dl} ${bot - drr} Q ${dl} ${bot} ${dl - drr} ${bot}`;
                         }
-                        p += ` L ${left + ir} ${bot} Q ${left} ${bot} ${left} ${bot - ir} Z`;
+                        p += ` L ${left + ir} ${bot} Q ${left} ${bot} ${left} ${bot - ir}`;
+                        if (root.lt > 0.01 && root.lW > 2) {
+                            const lr = Math.min(root.lR, root.lW / 2, root.lH / 2);
+                            const ll = left + root.lW * root.lt;
+                            p += ` L ${left} ${root.lBot - lr} Q ${left} ${root.lBot} ${left + lr} ${root.lBot}`;
+                            p += ` L ${ll - lr} ${root.lBot} Q ${ll} ${root.lBot} ${ll} ${root.lBot - lr}`;
+                            p += ` L ${ll} ${root.lTop + lr} Q ${ll} ${root.lTop} ${ll - lr} ${root.lTop}`;
+                            p += ` L ${left + lr} ${root.lTop} Q ${left} ${root.lTop} ${left} ${root.lTop - lr}`;
+                        }
+                        p += ` L ${left} ${top + ir} Q ${left} ${top} ${left + ir} ${top} Z`;
                         return p;
                     }
                 }
