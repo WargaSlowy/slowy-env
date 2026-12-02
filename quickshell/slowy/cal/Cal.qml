@@ -151,6 +151,43 @@ PanelWindow {
                         spacing: 16
                         Row {
                             spacing: 8
+                            Lb { anchors.verticalCenter: parent.verticalCenter; text: "ntfy"; px: 10 }
+                            Rectangle {
+                                width: 44; height: 26; radius: 13
+                                anchors.verticalCenter: parent.verticalCenter
+                                color: Focus.ntfyEnabled ? Theme.fg : Theme.s3
+                                Rectangle {
+                                    x: Focus.ntfyEnabled ? parent.width - width - 3 : 3
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: 20; height: 20; radius: 10
+                                    color: Focus.ntfyEnabled ? Theme.bg : Theme.fg
+                                }
+                                TapHandler { onTapped: { Focus.ntfyEnabled = !Focus.ntfyEnabled; Focus.sync(); } }
+                            }
+                            Rectangle {
+                                width: 150; height: 32; radius: 10
+                                color: Theme.s2
+                                border { width: 1; color: calNtfyTopic.activeFocus ? Theme.fg : Theme.s3 }
+                                TextInput {
+                                    id: calNtfyTopic
+                                    anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
+                                    verticalAlignment: Text.AlignVCenter
+                                    text: Focus.ntfyTopic
+                                    font { family: Theme.mono; pixelSize: 12 }
+                                    color: Theme.fg
+                                    clip: true
+                                    onTextEdited: { Focus.ntfyTopic = text.trim(); Focus.sync(); }
+                                    onEditingFinished: {
+                                        const t = text.trim() || "pomodoro";
+                                        Focus.ntfyTopic = t;
+                                        text = t;
+                                        Focus.sync();
+                                    }
+                                }
+                            }
+                        }
+                        Row {
+                            spacing: 8
                             Lb { text: "focus · min"; px: 10 }
                             Rectangle {
                                 width: 28; height: 28; radius: 14

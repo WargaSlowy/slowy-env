@@ -82,6 +82,43 @@ PanelWindow {
     }
     function close() { root.expanded = false; root.calendarPage = false; root.notesPage = false }
 
+    readonly property bool asRoot: Quickshell.env("USER") === "root"
+    function safeLaunch(e) {
+        if (!asRoot) { e.execute(); return; }
+        const id = (e.id || "").replace(/\.desktop$/, "");
+        const uid = 1000;
+        const env = `XDG_RUNTIME_DIR=/run/user/${uid} WAYLAND_DISPLAY=${Quickshell.env("WAYLAND_DISPLAY") || "wayland-1"} DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus DISPLAY=${Quickshell.env("DISPLAY") || ":0"}`;
+        Hyprland.dispatch(`exec runuser -u arfyslowy -- env ${env} gtk-launch ${id}`);
+    }
+    Component.onCompleted: {
+        console.log("[VdxBar] loaded barStyle=" + Theme.state.barStyle + " vdxAppIds=" + JSON.stringify(Theme.state.vdxAppIds));
+        Quickshell.execDetached(["sh", "-c", "echo bar >> /tmp/vdx-debug"]);
+    }
+    property var vdxApps: []
+    Timer {
+        id: vdxAppsTimer
+        interval: 300
+        running: true
+        repeat: true
+        property bool logged: false
+        onTriggered: {
+            const ids = Theme.state.vdxAppIds ?? [];
+            if (!ids.length) { if (root.vdxApps.length) root.vdxApps = []; return; }
+            const all = DesktopEntries.applications.values.filter(e => !e.noDisplay);
+            const byId = new Map(all.map(e => [e.id, e]));
+            const resolved = ids.map(id => byId.get(id)).filter(Boolean);
+            if (!vdxAppsTimer.logged) {
+                console.log("[vdxApps] ids=" + JSON.stringify(ids) + " all=" + all.length + " resolved=" + resolved.length + " sample=" + JSON.stringify(all.slice(0,8).map(e => e.id)));
+                vdxAppsTimer.logged = true;
+            }
+            root.vdxApps = resolved.map(e => ({
+                name: e.name,
+                icon: e.icon ? Quickshell.iconPath(e.icon, true) : "",
+                entry: e
+            }));
+        }
+    }
+
     Rectangle {
         id: scrim
         anchors.fill: parent
@@ -179,6 +216,53 @@ PanelWindow {
 
                             HoverHandler { cursorShape: Qt.PointingHandCursor }
                             MouseArea { anchors.fill: parent; anchors.margins: -4; onClicked: root.go(wsItem.n) }
+                        }
+                    }
+                }
+            }
+
+            Rectangle {
+                id: vdxAppTile
+                visible: true // debug
+                anchors.verticalCenter: parent.verticalCenter
+                width: vdxAppRow.implicitWidth + 20
+                height: Theme.state.pillHeight - 8
+                radius: Math.min(Theme.state.barRadius, height / 2)
+                color: Theme.s2
+
+                Row {
+                    id: vdxAppRow
+                    anchors.centerIn: parent
+                    spacing: 10
+                    Repeater {
+                        model: root.vdxApps
+                        Item {
+                            id: vdxAppItem
+                            required property var modelData
+                            width: 18; height: 18
+                            Image {
+                                anchors.fill: parent
+                                visible: status === Image.Ready
+                                source: vdxAppItem.modelData.icon
+                                sourceSize: Qt.size(18, 18)
+                                asynchronous: true
+                            }
+                            Icon {
+                                anchors.centerIn: parent
+                                visible: !vdxAppItem.modelData.icon
+                                text: "\u{F003B}"
+                                font.pixelSize: 14
+                                color: Theme.grey
+                            }
+                            HoverHandler { id: vdxAppHov; cursorShape: Qt.PointingHandCursor }
+                            TapHandler { onTapped: root.safeLaunch(vdxAppItem.modelData.entry) }
+                            Rectangle {
+                                anchors { left: parent.left; right: parent.right; bottom: parent.bottom; bottomMargin: -4 }
+                                height: 2; radius: 1
+                                color: Theme.fg
+                                opacity: vdxAppHov.hovered ? 0.8 : 0
+                                Behavior on opacity { NumberAnimation { duration: Theme.t } }
+                            }
                         }
                     }
                 }

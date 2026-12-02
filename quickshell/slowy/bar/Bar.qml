@@ -525,9 +525,9 @@ PanelWindow {
                 }
                 Rectangle {
                     anchors { left: sIcon.right; leftMargin: 8; right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
-                    height: 6; radius: 3; color: Theme.s3
+                    height: 14; radius: 7; color: Theme.s3
                     opacity: vpill.hot ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 120 } }
-                    Rectangle { width: parent.width * Math.max(0, Math.min(1, Sys.vol)); height: parent.height; radius: 3; color: Sys.muted ? Theme.grey : "#67b0e8"; Behavior on width { NumberAnimation { duration: 80 } } }
+                    Rectangle { width: parent.width * Math.max(0, Math.min(1, Sys.vol)); height: parent.height; radius: 7; color: Sys.muted ? Theme.grey : "#67b0e8"; Behavior on width { NumberAnimation { duration: 80 } } }
                 }
             }
             WheelHandler { acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad; onWheel: e => Sys.setVol(Sys.vol + (e.angleDelta.y > 0 ? 0.05 : -0.05)) }

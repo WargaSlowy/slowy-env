@@ -374,63 +374,60 @@ PanelWindow {
                     radius: fw.radius
                     color: Theme.fade(Theme.bg, 0.96)
                     border { width: 1; color: Theme.s3 }
-                    onVisibleChanged: if (visible) topicInput.text = Focus.ntfyTopic
-                    Column {
-                        anchors { fill: parent; margins: 20 }
-                        spacing: 10
-                        Lb { text: "android push"; px: 10 }
-                        Row {
+                    Flickable {
+                        anchors { fill: parent; margins: 16 }
+                        contentHeight: ovCol.implicitHeight
+                        clip: true
+                        boundsBehavior: Flickable.StopAtBounds
+                        Column {
+                            id: ovCol
                             width: parent.width
                             spacing: 8
-                            Rectangle {
-                                width: 44; height: 26; radius: 13
-                                color: Focus.ntfyEnabled ? Theme.fg : Theme.s3
+                            Lb { text: "android push"; px: 10 }
+                            Row {
+                                width: parent.width
+                                spacing: 8
                                 Rectangle {
-                                    x: Focus.ntfyEnabled ? parent.width - width - 3 : 3
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    width: 20; height: 20; radius: 10
-                                    color: Focus.ntfyEnabled ? Theme.bg : Theme.fg
+                                    width: 44; height: 26; radius: 13
+                                    color: Focus.ntfyEnabled ? Theme.fg : Theme.s3
+                                    Rectangle {
+                                        x: Focus.ntfyEnabled ? parent.width - width - 3 : 3
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: 20; height: 20; radius: 10
+                                        color: Focus.ntfyEnabled ? Theme.bg : Theme.fg
+                                    }
+                                    TapHandler { onTapped: { Focus.ntfyEnabled = !Focus.ntfyEnabled; Focus.sync(); } }
                                 }
-                                TapHandler { onTapped: { Focus.ntfyEnabled = !Focus.ntfyEnabled; Focus.sync(); } }
+                                Lb { anchors.verticalCenter: parent.verticalCenter; text: Focus.ntfyEnabled ? "ntfy.sh" : "off"; px: 10; color: Theme.grey }
                             }
-                            Lb { anchors.verticalCenter: parent.verticalCenter; text: Focus.ntfyEnabled ? "ntfy.sh" : "off"; px: 10; color: Theme.grey }
-                        }
-                        Lb { text: "topic"; px: 10; color: Theme.grey }
-                        Rectangle {
-                            width: parent.width; height: 34; radius: 10
-                            color: Theme.s2
-                            border { width: 1; color: topicInput.activeFocus ? Theme.fg : Theme.s3 }
-                            TextInput {
-                                id: topicInput
-                                anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
-                                verticalAlignment: Text.AlignVCenter
-                                text: Focus.ntfyTopic
-                                font { family: Theme.mono; pixelSize: 13 }
-                                color: Theme.fg
-                                clip: true
-                                onTextEdited: { Focus.ntfyTopic = text.trim(); Focus.sync(); }
-                                onEditingFinished: {
-                                    const t = text.trim() || "pomodoro";
-                                    Focus.ntfyTopic = t;
-                                    text = t;
-                                    Focus.sync();
+                            Lb { text: "ntfy topic"; px: 10; color: Theme.grey }
+                            Rectangle {
+                                width: parent.width; height: 34; radius: 10
+                                color: Theme.s2
+                                border { width: 1; color: Theme.s3 }
+                                Text {
+                                    anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
+                                    verticalAlignment: Text.AlignVCenter
+                                    text: Focus.ntfyTopic || "pomodoro"
+                                    font { family: Theme.mono; pixelSize: 13 }
+                                    color: Theme.fg
+                                    elide: Text.ElideRight
                                 }
                             }
-                        }
-                        Text {
-                            width: parent.width
-                            wrapMode: Text.Wrap
-                            text: "Break selesai dikirim ke ntfy.sh/" + (Focus.ntfyTopic || "pomodoro")
-                            font { family: Theme.mono; pixelSize: 11 }
-                            color: Theme.grey
-                        }
-                        Item { width: 1; height: 8 }
-                        Rectangle {
-                            width: parent.width; height: 30; radius: 10
-                            color: closeNtfy.hovered ? Theme.s3 : Theme.s2
-                            Lb { anchors.centerIn: parent; text: "close"; px: 10 }
-                            HoverHandler { id: closeNtfy; cursorShape: Qt.PointingHandCursor }
-                            TapHandler { onTapped: fw.ntfyOpen = false }
+                            Text {
+                                width: parent.width
+                                wrapMode: Text.Wrap
+                                text: "Edit topic in calendar · break push to ntfy.sh/" + (Focus.ntfyTopic || "pomodoro")
+                                font { family: Theme.mono; pixelSize: 11 }
+                                color: Theme.grey
+                            }
+                            Rectangle {
+                                width: parent.width; height: 30; radius: 10
+                                color: closeNtfy.hovered ? Theme.s3 : Theme.s2
+                                Lb { anchors.centerIn: parent; text: "close"; px: 10 }
+                                HoverHandler { id: closeNtfy; cursorShape: Qt.PointingHandCursor }
+                                TapHandler { onTapped: fw.ntfyOpen = false }
+                            }
                         }
                     }
                 }
@@ -577,7 +574,7 @@ PanelWindow {
         width: span * 220 + (span - 1) * 20
         height: 220
         radius: round ? 110 : 40
-        color: Theme.s1
+        color: Theme.bg
         border { width: 1; color: Theme.s2 }
     }
     // round widget: ring of dots lit by fraction f, number and label in the center
@@ -590,7 +587,7 @@ PanelWindow {
         width: 220
         height: 220
         radius: 110
-        color: Theme.s1
+        color: Theme.bg
         border { width: 1; color: Theme.s2 }
         Ring { anchors { fill: parent; margins: 4 } f: rw.f; on: rw.on }
         Column {

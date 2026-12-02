@@ -2,8 +2,6 @@
 
 ![image](.github/banner.png)
 
-Wayland dotfiles with Quickshell.
-
 ![bar_slowy_1.png](.github/showcase/bar_slowy_1.png)
 ![vdx_slowy_1.png](.github/showcase/vdx_slowy_1.png)
 
@@ -18,6 +16,12 @@ Wayland dotfiles with Quickshell.
 | greetings    | configuration settings |
 | -------- | ------- |
 | ![greetings](.github/showcase/custom_greetings.png)  | ![config_settings](.github/showcase/config_settings.png)    |
+
+
+| file manager (Yazi)    | neovim |
+| -------- | ------- |
+| ![yazi](.github/showcase/yazi.png)  | ![config_settings](.github/showcase/neovim.png)    |
+
 
 **wallpaper changer**
 

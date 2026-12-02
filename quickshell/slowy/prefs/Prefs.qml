@@ -1077,6 +1077,7 @@ PanelWindow {
             k: 8
             caption: "dock · pinned apps"
             property string dockQ: ""
+            property string vdxQ: ""
 
             Flow {
                 width: parent.width
@@ -1139,6 +1140,60 @@ PanelWindow {
                                         const i = ids.indexOf(modelData.id);
                                         if (i >= 0) ids.splice(i, 1); else ids.push(modelData.id);
                                         Theme.state.dockIds = ids;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                BentoCard {
+                    title: "vdx apps"
+                    span: 2
+                    Lb { text: "apps between workspace and clock in vdx bar."; color: Theme.grey; px: 11 }
+                    Rectangle {
+                        width: Math.min(360, parent.width)
+                        height: 44
+                        radius: 22
+                        color: Theme.s2
+                        border { width: vdxSearch.activeFocus ? 1 : 0; color: Theme.fg }
+                        Lb { id: vdxSearchL; x: 16; anchors.verticalCenter: parent.verticalCenter; text: "search"; color: vdxSearch.activeFocus ? Theme.fg : Theme.grey; px: 11 }
+                        TextInput {
+                            id: vdxSearch
+                            anchors { left: vdxSearchL.right; leftMargin: 12; right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter }
+                            text: dockPage.vdxQ
+                            font { family: Theme.ui; pixelSize: 16 }
+                            color: Theme.fg
+                            selectionColor: Theme.s3
+                            clip: true
+                            onTextEdited: dockPage.vdxQ = text
+                            Text { visible: !vdxSearch.text; text: "app name"; font: vdxSearch.font; color: Theme.mute }
+                        }
+                    }
+                    Flickable {
+                        width: parent.width
+                        height: 320
+                        clip: true
+                        contentWidth: width
+                        contentHeight: vdxPickCol.implicitHeight
+                        boundsBehavior: Flickable.StopAtBounds
+                        flickableDirection: Flickable.VerticalFlick
+                        Column {
+                            id: vdxPickCol
+                            width: parent.width
+                            spacing: 6
+                            Repeater {
+                                model: DesktopEntries.applications.values.filter(e => !e.noDisplay && e.name.toLowerCase().includes(dockPage.vdxQ.toLowerCase())).slice().sort((a, b) => a.name.localeCompare(b.name))
+                                delegate: Toggle {
+                                    required property var modelData
+                                    width: Math.min(320, vdxPickCol.width)
+                                    text: modelData.name
+                                    on: (Theme.state.vdxAppIds ?? []).includes(modelData.id)
+                                    onFlip: {
+                                        const ids = (Theme.state.vdxAppIds ?? []).slice();
+                                        const i = ids.indexOf(modelData.id);
+                                        if (i >= 0) ids.splice(i, 1); else ids.push(modelData.id);
+                                        Theme.state.vdxAppIds = ids;
                                     }
                                 }
                             }
