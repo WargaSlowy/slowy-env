@@ -55,6 +55,33 @@ PanelWindow {
 
     function go(ws) { Hyprland.dispatch(`hl.dsp.focus({ workspace = "${ws}" })`); }
 
+    readonly property bool asRoot: Quickshell.env("USER") === "root"
+    function safeLaunch(e) {
+        if (!asRoot) { e.execute(); return; }
+        const id = (e.id || "").replace(/\.desktop$/, "");
+        const uid = 1000;
+        const env = `XDG_RUNTIME_DIR=/run/user/${uid} WAYLAND_DISPLAY=${Quickshell.env("WAYLAND_DISPLAY") || "wayland-1"} DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus DISPLAY=${Quickshell.env("DISPLAY") || ":0"}`;
+        Hyprland.dispatch(`exec runuser -u arfyslowy -- env ${env} gtk-launch ${id}`);
+    }
+    property var pinnedApps: []
+    Timer {
+        interval: 300
+        running: true
+        repeat: true
+        onTriggered: {
+            const ids = Theme.state.vdxAppIds ?? [];
+            if (!ids.length) { if (root.pinnedApps.length) root.pinnedApps = []; return; }
+            const all = DesktopEntries.applications.values.filter(e => !e.noDisplay);
+            const byId = new Map(all.map(e => [e.id, e]));
+            root.pinnedApps = ids.map(id => byId.get(id)).filter(Boolean).map(e => ({
+                name: e.name,
+                icon: e.icon ? (Theme.mignonIcon(e.icon) || Quickshell.iconPath(e.icon, true)) : "",
+                sysIcon: e.icon ? Quickshell.iconPath(e.icon, true) : "",
+                entry: e
+            }));
+        }
+    }
+
     Stage {
         id: stage
 
@@ -130,6 +157,47 @@ PanelWindow {
                     }
                 }
 
+                Rectangle {
+                    visible: (Theme.state.showPinnedApps ?? true) && root.pinnedApps.length > 0
+                    anchors.verticalCenter: parent.verticalCenter
+                    height: 30
+                    width: pinnedRowH.implicitWidth + 20
+                    radius: 15
+                    color: Theme.s1
+                    Row {
+                        id: pinnedRowH
+                        anchors.centerIn: parent
+                        spacing: 8
+                        Repeater {
+                            model: root.pinnedApps
+                            Item {
+                                id: pinItem
+                                required property var modelData
+                                width: 18; height: 18
+                                Image {
+                                    id: pinImg
+                                    anchors.fill: parent
+                                    visible: status === Image.Ready
+                                    source: pinItem.modelData.icon
+                                    sourceSize: Qt.size(18, 18)
+                                    asynchronous: true
+                                    property bool fellback: false
+                                    onStatusChanged: if (status === Image.Error && !fellback) { fellback = true; source = pinItem.modelData.sysIcon; }
+                                }
+                                Icon {
+                                    anchors.centerIn: parent
+                                    visible: pinImg.status === Image.Error || pinImg.status === Image.Null || !pinItem.modelData.icon
+                                    text: "\u{F003B}"
+                                    font.pixelSize: 14
+                                    color: Theme.grey
+                                }
+                                HoverHandler { cursorShape: Qt.PointingHandCursor }
+                                TapHandler { onTapped: root.safeLaunch(pinItem.modelData.entry) }
+                            }
+                        }
+                    }
+                }
+
                 Lb {
                     family: Theme.state.barFont
                     anchors.verticalCenter: parent.verticalCenter
@@ -161,8 +229,17 @@ PanelWindow {
                             readonly property string cls: modelData.lastIpcObject?.class ?? ""
                             readonly property string icon: Theme.appIcon(cls, modelData.lastIpcObject?.initialClass, modelData.appId)
                             width: 18; height: 18
-                            Image { anchors.fill: parent; visible: status === Image.Ready; source: parent.icon; sourceSize: Qt.size(18, 18); asynchronous: true }
-                            Icon { anchors.centerIn: parent; visible: !parent.icon; text: "\u{F003B}"; font.pixelSize: 14; color: Theme.grey }
+                            Image {
+                                id: appImg
+                                anchors.fill: parent
+                                visible: status === Image.Ready
+                                source: parent.icon
+                                sourceSize: Qt.size(18, 18)
+                                asynchronous: true
+                                property bool fellback: false
+                                onStatusChanged: if (status === Image.Error && !fellback) { fellback = true; source = Theme.sysAppIcon(parent.cls, parent.modelData.lastIpcObject?.initialClass, parent.modelData.appId); }
+                            }
+                            Icon { anchors.centerIn: parent; visible: appImg.status === Image.Error || appImg.status === Image.Null || !parent.icon; text: "\u{F003B}"; font.pixelSize: 14; color: Theme.grey }
                         }
                     }
                 }
@@ -321,8 +398,17 @@ PanelWindow {
                             readonly property string cls: modelData.lastIpcObject?.class ?? ""
                             readonly property string icon: Theme.appIcon(cls, modelData.lastIpcObject?.initialClass, modelData.appId)
                             width: 18; height: 18
-                            Image { anchors.fill: parent; visible: status === Image.Ready; source: parent.icon; sourceSize: Qt.size(18, 18); asynchronous: true }
-                            Icon { anchors.centerIn: parent; visible: !parent.icon; text: "\u{F003B}"; font.pixelSize: 14; color: Theme.grey }
+                            Image {
+                                id: appImg
+                                anchors.fill: parent
+                                visible: status === Image.Ready
+                                source: parent.icon
+                                sourceSize: Qt.size(18, 18)
+                                asynchronous: true
+                                property bool fellback: false
+                                onStatusChanged: if (status === Image.Error && !fellback) { fellback = true; source = Theme.sysAppIcon(parent.cls, parent.modelData.lastIpcObject?.initialClass, parent.modelData.appId); }
+                            }
+                            Icon { anchors.centerIn: parent; visible: appImg.status === Image.Error || appImg.status === Image.Null || !parent.icon; text: "\u{F003B}"; font.pixelSize: 14; color: Theme.grey }
                         }
                     }
                 }
@@ -806,11 +892,17 @@ PanelWindow {
                                 }
                             }
                             Image {
+                                id: miniAppImg
                                 anchors.centerIn: parent
                                 width: Math.min(14, parent.width - 4); height: width
                                 visible: status === Image.Ready && parent.width > 16 && parent.height > 14
                                 source: Theme.appIcon(parent.modelData.lastIpcObject?.class ?? "", parent.modelData.lastIpcObject?.initialClass, parent.modelData.appId)
                                 sourceSize: Qt.size(16, 16); asynchronous: true
+                            }
+                            Icon {
+                                anchors.centerIn: parent
+                                visible: (miniAppImg.status === Image.Error || miniAppImg.status === Image.Null) && parent.width > 16 && parent.height > 14
+                                text: "\u{F003B}"; font.pixelSize: 10; color: Theme.grey
                             }
                         }
                     }
@@ -847,8 +939,18 @@ PanelWindow {
                             Row {
                                 anchors { fill: parent; leftMargin: 6; rightMargin: 6 }
                                 spacing: 10
-                                Image { anchors.verticalCenter: parent.verticalCenter; width: 18; height: 18; visible: status === Image.Ready; source: parent.parent.icon; sourceSize: Qt.size(18, 18); asynchronous: true }
-                                Icon { anchors.verticalCenter: parent.verticalCenter; visible: !parent.parent.icon; text: "\u{F003B}"; font.pixelSize: 14; color: Theme.grey }
+                                Image {
+                                    id: rowAppImg
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: 18; height: 18
+                                    visible: status === Image.Ready
+                                    source: parent.parent.icon
+                                    sourceSize: Qt.size(18, 18)
+                                    asynchronous: true
+                                    property bool fellback: false
+                                    onStatusChanged: if (status === Image.Error && !fellback) { fellback = true; source = Theme.sysAppIcon(parent.parent.cls, parent.parent.modelData.lastIpcObject?.initialClass, parent.parent.modelData.appId); }
+                                }
+                                Icon { anchors.verticalCenter: parent.verticalCenter; visible: rowAppImg.status === Image.Error || rowAppImg.status === Image.Null || !parent.parent.icon; text: "\u{F003B}"; font.pixelSize: 14; color: Theme.grey }
                                 Text { anchors.verticalCenter: parent.verticalCenter; width: parent.width - 28; elide: Text.ElideRight; text: (parent.parent.modelData.title || parent.parent.cls || "window"); font { family: Theme.ui; pixelSize: 13 } color: Theme.fg }
                             }
                         }

@@ -87,7 +87,13 @@ Singleton {
     function hh(d) { const h = d.getHours(); return st.clock24 ? String(h).padStart(2, "0") : String(h % 12 || 12); }
     function hex(c) { return c.toString().slice(1, 7).toUpperCase(); }
 
-    function appIcon(...names) {
+    readonly property string mignonBase: (Quickshell.env("HOME") || "/home/arfyslowy") + "/.local/share/icons/Mignon-pastel/scalable/apps/"
+    function mignonIcon(name) {
+        if (!name) return "";
+        return "file://" + mignonBase + String(name) + ".svg";
+    }
+
+    function sysAppIcon(...names) {
         const seen = new Set();
         const cand = [];
         for (const n of names) {
@@ -119,6 +125,40 @@ Singleton {
             if (p && !p.includes("image-missing")) return p;
         }
         return "";
+    }
+
+    function appIcon(...names) {
+        const seen = new Set();
+        const cand = [];
+        for (const n of names) {
+            if (!n) continue;
+            const s = String(n);
+            for (const v of [s, s.toLowerCase(), s.split(".").pop(), s.split(".").pop().toLowerCase()]) {
+                if (v && !seen.has(v)) { seen.add(v); cand.push(v); }
+            }
+        }
+        const mignonOf = e => e?.icon ? mignonIcon(e.icon) : "";
+        for (const n of cand) {
+            const e = DesktopEntries.heuristicLookup(n) || DesktopEntries.byId(n);
+            const p = mignonOf(e);
+            if (p) return p;
+        }
+        const apps = Array.from(DesktopEntries.applications?.values ?? []);
+        for (const n of cand) {
+            const nl = n.toLowerCase();
+            const e = apps.find(a => {
+                const sc = a.startupClass || "";
+                return a.id === n || a.id.toLowerCase() === nl
+                    || sc === n || sc.toLowerCase() === nl;
+            });
+            const p = mignonOf(e);
+            if (p) return p;
+        }
+        for (const n of cand) {
+            const p = mignonIcon(n);
+            if (p) return p;
+        }
+        return sysAppIcon(...names);
     }
 
     // as in Rules: apply() at startup must see slowy.json, not the defaults
@@ -197,7 +237,8 @@ Singleton {
             property string launcherStyle: "classic" // launcher ui: classic | visual
             property string barWs: "circle" // workspace indicator: circle | number
             property bool barWsPreview: false // hover workspace: show mini workspace preview
-            property var vdxAppIds: []        // vdx bar: app pill ids between workspace and clock
+            property var vdxAppIds: []        // pinned apps for slowy/vdx bar
+            property bool showPinnedApps: true // show pinned apps pill in bar
             property int barRadius: 16        // vdx pill corner radius, px; 0 is square
             property int barBorder: 1         // vdx pill frame width, px; 0 removes it
             property int pillHeight: 32       // vdx pill height at rest, px

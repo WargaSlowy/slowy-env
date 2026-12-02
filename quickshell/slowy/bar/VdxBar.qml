@@ -90,10 +90,6 @@ PanelWindow {
         const env = `XDG_RUNTIME_DIR=/run/user/${uid} WAYLAND_DISPLAY=${Quickshell.env("WAYLAND_DISPLAY") || "wayland-1"} DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus DISPLAY=${Quickshell.env("DISPLAY") || ":0"}`;
         Hyprland.dispatch(`exec runuser -u arfyslowy -- env ${env} gtk-launch ${id}`);
     }
-    Component.onCompleted: {
-        console.log("[VdxBar] loaded barStyle=" + Theme.state.barStyle + " vdxAppIds=" + JSON.stringify(Theme.state.vdxAppIds));
-        Quickshell.execDetached(["sh", "-c", "echo bar >> /tmp/vdx-debug"]);
-    }
     property var vdxApps: []
     Timer {
         id: vdxAppsTimer
@@ -107,13 +103,10 @@ PanelWindow {
             const all = DesktopEntries.applications.values.filter(e => !e.noDisplay);
             const byId = new Map(all.map(e => [e.id, e]));
             const resolved = ids.map(id => byId.get(id)).filter(Boolean);
-            if (!vdxAppsTimer.logged) {
-                console.log("[vdxApps] ids=" + JSON.stringify(ids) + " all=" + all.length + " resolved=" + resolved.length + " sample=" + JSON.stringify(all.slice(0,8).map(e => e.id)));
-                vdxAppsTimer.logged = true;
-            }
             root.vdxApps = resolved.map(e => ({
                 name: e.name,
-                icon: e.icon ? Quickshell.iconPath(e.icon, true) : "",
+                icon: e.icon ? (Theme.mignonIcon(e.icon) || Quickshell.iconPath(e.icon, true)) : "",
+                sysIcon: e.icon ? Quickshell.iconPath(e.icon, true) : "",
                 entry: e
             }));
         }
@@ -134,7 +127,7 @@ PanelWindow {
         y: root.atBottom ? root.height - height - 8 : 8
         width: root.expanded ? Theme.state.hubWidth : Math.max(110, compact.implicitWidth + 28)
         height: root.expanded ? Math.min(hubRoot.implicitHeight + 24, (screen?.height ?? 1080) - 32) : Theme.state.pillHeight
-        radius: root.expanded ? Math.min(Theme.state.barRadius * 1.5, width / 2) : Math.min(Theme.state.barRadius, Theme.state.pillHeight / 2)
+        radius: root.expanded ? 8 : Math.min(Theme.state.barRadius, Theme.state.pillHeight / 2)
         color: Theme.bg
         border { width: Theme.state.barBorder; color: Theme.s3 }
         clip: true
@@ -174,7 +167,7 @@ PanelWindow {
                 anchors.verticalCenter: parent.verticalCenter
                 width: ws.implicitWidth + 20
                 height: Theme.state.pillHeight - 8
-                radius: Math.min(Theme.state.barRadius, height / 2)
+                radius: 8
                 color: Theme.s2
 
                 Row {
@@ -191,12 +184,12 @@ PanelWindow {
                             readonly property bool on: root.active === n
                             readonly property bool nums: Theme.state.barWs === "number"
                             anchors.verticalCenter: parent.verticalCenter
-                            width: nums ? (on ? 40 : 20) : (on ? 34 : 8)
-                            height: nums ? 20 : 8
+                            width: nums ? (on ? 40 : 20) : (on ? 38 : 12)
+                            height: nums ? 20 : 12
 
                             Rectangle {
                                 anchors.fill: parent
-                                radius: nums ? 10 : 4
+                                radius: nums ? 10 : 6
                                 color: wsItem.nums
                                     ? (wsItem.on ? Theme.fade(Theme.fg, 0.22) : Theme.fade(Theme.fg, wsItem.occ ? 0.12 : 0.06))
                                     : (wsItem.on ? Theme.fg : Theme.fade(Theme.fg, wsItem.occ ? 0.65 : 0.22))
@@ -223,11 +216,11 @@ PanelWindow {
 
             Rectangle {
                 id: vdxAppTile
-                visible: true // debug
+                visible: (Theme.state.showPinnedApps ?? true) && root.vdxApps.length > 0
                 anchors.verticalCenter: parent.verticalCenter
                 width: vdxAppRow.implicitWidth + 20
                 height: Theme.state.pillHeight - 8
-                radius: Math.min(Theme.state.barRadius, height / 2)
+                radius: 8
                 color: Theme.s2
 
                 Row {
@@ -241,15 +234,18 @@ PanelWindow {
                             required property var modelData
                             width: 18; height: 18
                             Image {
+                                id: vdxAppImg
                                 anchors.fill: parent
                                 visible: status === Image.Ready
                                 source: vdxAppItem.modelData.icon
                                 sourceSize: Qt.size(18, 18)
                                 asynchronous: true
+                                property bool fellback: false
+                                onStatusChanged: if (status === Image.Error && !fellback) { fellback = true; source = vdxAppItem.modelData.sysIcon; }
                             }
                             Icon {
                                 anchors.centerIn: parent
-                                visible: !vdxAppItem.modelData.icon
+                                visible: vdxAppImg.status === Image.Error || vdxAppImg.status === Image.Null || !vdxAppItem.modelData.icon
                                 text: "\u{F003B}"
                                 font.pixelSize: 14
                                 color: Theme.grey
@@ -273,7 +269,7 @@ PanelWindow {
                 anchors.verticalCenter: parent.verticalCenter
                 width: Theme.state.showClock ? clockText.implicitWidth + 20 : 24
                 height: Theme.state.pillHeight - 8
-                radius: Math.min(Theme.state.barRadius, height / 2)
+                radius: 8
                 color: Theme.s2
 
                 Text {

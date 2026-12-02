@@ -1148,9 +1148,10 @@ PanelWindow {
                 }
 
                 BentoCard {
-                    title: "vdx apps"
+                    title: "pinned apps"
                     span: 2
-                    Lb { text: "apps between workspace and clock in vdx bar."; color: Theme.grey; px: 11 }
+                    Toggle { width: 180; text: "show pinned apps"; on: Theme.state.showPinnedApps ?? true; onFlip: Theme.state.showPinnedApps = !(Theme.state.showPinnedApps ?? true) }
+                    Lb { text: "shared between slowy and vdx bars."; color: Theme.grey; px: 11 }
                     Rectangle {
                         width: Math.min(360, parent.width)
                         height: 44

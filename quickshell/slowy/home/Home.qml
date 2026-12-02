@@ -50,7 +50,7 @@ PanelWindow {
         onTriggered: {
             const g = [["zen","\u{F0239}"],["firefox","\u{F0239}"],["helium","\u{F0239}"],["chrom","\u{F059F}"],["kitty","\u{F018D}"],["foot","\u{F018D}"],["spotify","\u{F04C7}"],["telegram","\u{F2C6}"],["codium","\u{F0A1E}"],["code","\u{F0A1E}"],["steam","\u{F04D3}"],["discord","\u{F066F}"],["vesktop","\u{F066F}"],["thunar","\u{F024B}"],["nautilus","\u{F024B}"],["files","\u{F024B}"],["settings","\u{F0493}"],["obsidian","\u{F082E}"]];
             function slowyIcon(key) { return g.find(x => key.toLowerCase().includes(x[0]))?.[1] ?? ""; }
-            function map(e) { return { name: e.name, src: e.icon ? Quickshell.iconPath(e.icon, true) : "", glyph: slowyIcon(e.id + " " + e.name), run: () => root.safeLaunch(e) }; }
+            function map(e) { return { name: e.name, src: e.icon ? (Theme.mignonIcon(e.icon) || Quickshell.iconPath(e.icon, true)) : "", sysIcon: e.icon ? Quickshell.iconPath(e.icon, true) : "", glyph: slowyIcon(e.id + " " + e.name), run: () => root.safeLaunch(e) }; }
             const all = DesktopEntries.applications.values.filter(e => !e.noDisplay);
             const ids = Theme.state.dockIds ?? [];
             if (ids.length > 0) {
@@ -178,24 +178,27 @@ PanelWindow {
                             Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
                             color: dockTap.hovered ? Theme.s2 : "transparent"
                             Image {
+                                id: dockImg
                                 anchors.centerIn: parent
-                                visible: modelData && modelData.src !== ""
+                                visible: status === Image.Ready
                                 source: modelData ? modelData.src : ""
                                 width: 30
                                 height: 30
                                 fillMode: Image.PreserveAspectFit
                                 smooth: true
+                                property bool fellback: false
+                                onStatusChanged: if (status === Image.Error && !fellback) { fellback = true; source = modelData ? (modelData.sysIcon || "") : ""; }
                             }
                             Icon {
                                 anchors.centerIn: parent
-                                visible: modelData && modelData.src === "" && modelData.glyph !== ""
+                                visible: dockImg.status !== Image.Ready && modelData && modelData.glyph !== ""
                                 text: modelData ? modelData.glyph : ""
                                 font.pixelSize: 24
                                 color: Theme.fg
                             }
                             Lb {
                                 anchors.centerIn: parent
-                                visible: modelData && modelData.src === "" && modelData.glyph === ""
+                                visible: dockImg.status !== Image.Ready && modelData && !modelData.glyph
                                 text: modelData ? (modelData.name || "?").slice(0, 1).toUpperCase() : "?"
                                 px: 14
                             }
