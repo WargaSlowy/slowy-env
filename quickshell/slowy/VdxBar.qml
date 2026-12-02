@@ -121,9 +121,9 @@ PanelWindow {
         y: 8
         width: root.expanded ? Theme.state.hubWidth : Math.max(110, compact.implicitWidth + 28)
         height: root.expanded ? Math.min(hubRoot.implicitHeight + 24, (screen?.height ?? 1080) - 32) : Theme.state.pillHeight
-        radius: root.expanded ? 8 : Math.min(Theme.state.barRadius, Theme.state.pillHeight / 2)
+        radius: 8
         color: Theme.bg
-        border { width: Theme.state.barBorder; color: Theme.s3 }
+        border { width: 0 }
         clip: true
         scale: !root.expanded && hover.hovered ? 1.02 : 1
         focus: root.expanded
@@ -563,7 +563,7 @@ PanelWindow {
                 Rectangle {
                     id: sliderSection
                     width: parent.width
-                    height: Sys.hasBri ? 84 : 46
+                    height: Sys.hasBri ? 116 : 62
                     radius: 6
                     color: Theme.s1
                     Column {
@@ -576,15 +576,15 @@ PanelWindow {
                             Icon { anchors.verticalCenter: parent.verticalCenter; width: 20; horizontalAlignment: Text.AlignHCenter; text: "\u{F057E}"; font.pixelSize: 14; color: Theme.grey }
                             Rectangle {
                                 anchors.verticalCenter: parent.verticalCenter
-                                width: parent.width - 76
-                                height: 6
-                                radius: 3
-                                color: Theme.s2
+                                width: parent.width - 68
+                                height: 24
+                                radius: 12
+                                color: Theme.s3
                                 Rectangle {
                                     anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
                                     width: parent.width * Sys.vol
-                                    radius: 3
-                                    color: Theme.fg
+                                    radius: 12
+                                    color: "#67b0e8"
                                 }
                                 MouseArea {
                                     anchors.fill: parent
@@ -604,14 +604,14 @@ PanelWindow {
                             Icon { anchors.verticalCenter: parent.verticalCenter; width: 20; horizontalAlignment: Text.AlignHCenter; text: "\u{F0597}"; font.pixelSize: 14; color: Theme.grey }
                             Rectangle {
                                 anchors.verticalCenter: parent.verticalCenter
-                                width: parent.width - 76
-                                height: 6
-                                radius: 3
-                                color: Theme.s2
+                                width: parent.width - 68
+                                height: 24
+                                radius: 12
+                                color: Theme.s3
                                 Rectangle {
                                     anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
                                     width: parent.width * Sys.bri
-                                    radius: 3
+                                    radius: 12
                                     color: Theme.fg
                                 }
                                 MouseArea {

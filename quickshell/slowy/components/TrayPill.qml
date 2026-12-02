@@ -4,15 +4,13 @@ import Quickshell.Services.SystemTray
 import Quickshell.Widgets
 import qs
 
-Rectangle {
+Item {
     id: root
     property bool vert: false
     readonly property var items: SystemTray.items.values
     visible: items.length > 0
-    color: Theme.s1
-    radius: vert ? 15 : 15
-    implicitWidth: vert ? 30 : row.implicitWidth + 20
-    implicitHeight: vert ? col.implicitHeight + 16 : 30
+    implicitWidth: vert ? 18 : row.implicitWidth
+    implicitHeight: vert ? col.implicitHeight : 18
 
     Row {
         id: row

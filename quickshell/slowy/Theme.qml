@@ -239,8 +239,6 @@ Singleton {
             property bool barWsPreview: false // hover workspace: show mini workspace preview
             property var vdxAppIds: []        // pinned apps for slowy/vdx bar
             property bool showPinnedApps: true // show pinned apps pill in bar
-            property int barRadius: 16        // vdx pill corner radius, px; 0 is square
-            property int barBorder: 1         // vdx pill frame width, px; 0 removes it
             property int pillHeight: 32       // vdx pill height at rest, px
             property int topGap: 0            // extra top reservation below the pill, px
             property int hubWidth: 400        // vdx hub width, px

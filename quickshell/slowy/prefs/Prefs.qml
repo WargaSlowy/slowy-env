@@ -627,20 +627,6 @@ PanelWindow {
                     Toggle { width: 180; text: "ws preview"; on: Theme.state.barWsPreview; onFlip: Theme.state.barWsPreview = !Theme.state.barWsPreview }
                     Pick {
                         visible: Theme.state.barStyle === "vdx"
-                        label: "bar radius"
-                        opts: ["0", "8", "16", "24"]
-                        cur: Math.max(0, [0, 8, 16, 24].indexOf(Theme.state.barRadius))
-                        onPicked: i => Theme.state.barRadius = [0, 8, 16, 24][i]
-                    }
-                    Pick {
-                        visible: Theme.state.barStyle === "vdx"
-                        label: "bar border"
-                        opts: ["0", "1", "2", "3"]
-                        cur: Math.max(0, [0, 1, 2, 3].indexOf(Theme.state.barBorder))
-                        onPicked: i => Theme.state.barBorder = [0, 1, 2, 3][i]
-                    }
-                    Pick {
-                        visible: Theme.state.barStyle === "vdx"
                         label: "pill height"
                         opts: ["32", "36", "40"]
                         cur: Math.max(0, [32, 36, 40].indexOf(Theme.state.pillHeight))
