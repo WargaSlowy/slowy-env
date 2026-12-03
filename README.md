@@ -177,7 +177,7 @@ This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
 https://openfontlicense.org
 
-font was used on this config check on directory: [sddm/slowy/fonts](sddm/slowy/fonts)
+Fonts used in this config can be found in [sddm/slowy/fonts](sddm/slowy/fonts).
 
 ## Reference / inspiration / config used
 

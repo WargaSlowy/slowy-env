@@ -12,23 +12,34 @@ git checkout -b your-branch-name
 ```
 
 3. Make your changes.
+4. Test what you changed on your setup.
+5. Open a pull request with a clear explanation.
 
-## Working on the config
+## Repo layout
 
-This repo is mainly Quickshell dotfiles for Wayland.
+This repo has a few different parts:
 
-- Quickshell config lives in `quickshell/slowy/`
-- SDDM theme lives in `sddm/slowy/`
-- The Arch install helper is `install.sh`
+- `quickshell/slowy/`: the main Quickshell config
+- `quickshell/slowy/term/`: terminal and app configs like Starship, cava, btop, fastfetch, kitty, and ghostty
+- `hypr/`: Hyprland config, including keybinds, variables, and local overrides in `hypr/user.lua`
+- `sddm/slowy/`: SDDM theme files
+- `install.sh`: Arch Linux installer for requirements and config linking
+- `README.md`: main documentation for requirements, install steps, and keybinds
 
-If you change the Quickshell config, test it on your setup before opening a pull request. If you add or change dependencies, update `README.md` too.
+## Working on changes
+
+- Keep changes focused and easy to review.
+- If you change the Quickshell config, test it with Quickshell on your system.
+- If you change Hyprland keybinds or behavior, update the keybind docs in `README.md`.
+- If you add or change dependencies, update `README.md` and `install.sh`.
+- If you change terminal/app configs in `quickshell/slowy/term/`, make sure the install/linking flow still makes sense.
 
 ## Pull requests
 
-- Keep your changes focused and easy to review.
 - Write a clear pull request title and description.
 - Tell us what you changed and how you tested it.
-- If your change affects install steps or requirements, update the docs.
+- Include screenshots or a short video for visible UI changes when possible.
+- Update docs when your change affects setup, requirements, or keybinds.
 
 ## Reporting issues
 
@@ -38,5 +49,6 @@ If you found a bug or have an idea, open an issue. Please include:
 - what actually happened
 - your distro and setup
 - steps to reproduce it, if possible
+- logs, screenshots, or config details if they help
 
 Thanks again for contributing.
