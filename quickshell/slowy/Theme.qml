@@ -32,9 +32,23 @@ Singleton {
             mute: "#7a8478", grey: "#9da9a0", fg: "#d3c6aa", ink: "#1e2326", red: "#e67e80",
             ansi: ["#414b50", "#e67e80", "#a7c080", "#dbbc7f", "#7fbbb3", "#d699b6", "#83c092", "#d3c6aa",
                    "#859289", "#e67e80", "#a7c080", "#dbbc7f", "#7fbbb3", "#d699b6", "#83c092", "#d3c6aa"]
+        },
+        // cyber brutalism: obsidian/charcoal/graphite stack, neon pink identity, warm gold second, warm white text
+        mei_dark: {
+            bg: "#0D0D0F", s1: "#171417", s2: "#252023", s3: "#554E50",
+            mute: "#837272", grey: "#B5A5A5", fg: "#F3BDB1", ink: "#0D0D0F", red: "#DF4267",
+            ansi: ["#252023", "#DF4267", "#9DBE4F", "#ED9E5B", "#6FB3C9", "#D46FA0", "#7FD8D2", "#F3BDB1",
+                   "#837272", "#ED5476", "#B5D45E", "#F5B77E", "#93CCE0", "#E796BE", "#A8DDE2", "#FFFFFF"]
+        },
+        // gruvbox dark: warm charcoal ladder bg0 → bg0_s → bg1 → bg2, olive/amber live, sandy text
+        gruvbox_dark: {
+            bg: "#282828", s1: "#32302f", s2: "#3c3836", s3: "#504945",
+            mute: "#7c6f64", grey: "#928374", fg: "#ebdbb2", ink: "#282828", red: "#fb4934",
+            ansi: ["#282828", "#cc241d", "#98971a", "#d79921", "#458588", "#b16286", "#689d6a", "#a89984",
+                   "#928374", "#fb4934", "#b8bb26", "#fabd2f", "#83a598", "#d3869b", "#8ec07c", "#ebdbb2"]
         }
     })
-    readonly property var schemeDisplayNames: ({ everblush: "Everblush", aphelion: "Aphelion", everforest_hard: "Everforest Hard" })
+    readonly property var schemeDisplayNames: ({ everblush: "Everblush", aphelion: "Aphelion", everforest_hard: "Everforest Hard", mei_dark: "Mei Dark", gruvbox_dark: "Gruvbox Dark" })
     readonly property var scheme: schemes[st.scheme] ?? schemes.everblush
     readonly property var schemeNames: Object.keys(schemes)
 
@@ -313,10 +327,14 @@ Singleton {
            + `groupbar = { font_family = "${mono}", text_color = ${c(fg)}, col = { active = ${c(s3)}, inactive = ${c(s1)}, locked_active = ${c(s3)}, locked_inactive = ${c(s1)} } } }, `
            + `misc = { background_color = ${c(bg)} } })`);
 
-        // only the scheme itself: font, tabs, animations, selection and keys stay in ~/.config/kitty/kitty.conf
+        // only the scheme itself: font, animations, selection and keys stay in ~/.config/kitty/kitty.conf.
+        // Tab colors live here too: tab_bar.py (tab_bar_style custom) paints its pill from these options
         const a = ansi;
         kitty.setText("# slowy: colorscheme only — Theme.apply() writes, do not edit by hand\n" + [
-            ["foreground", fg], ["background", bg], ["cursor", fg]
+            ["foreground", fg], ["background", bg], ["cursor", fg],
+            ["tab_bar_background", bg],
+            ["active_tab_foreground", ink], ["active_tab_background", a[10]],
+            ["inactive_tab_foreground", grey], ["inactive_tab_background", s2]
         ].concat(a.map((c, i) => ["color" + i, c])).map(([k, v]) => `${k} ${typeof v === "string" ? v : v.toString().slice(0, 7).toUpperCase()}`).join("\n") + "\n");
         Quickshell.execDetached(["pkill", "-USR1", "-x", "kitty"]);
 
@@ -405,9 +423,12 @@ scrollbar slider:hover, scrollbar slider:active { background-color: ${sc(s3)}; }
 .thunar notebook header tab:checked { background-color: ${sc(fg)}; color: ${sc(bg)}; }
 `);
 
-        // force GTK to re-read the css (same trick rice uses)
-        Quickshell.execDetached(["gsettings", "set", "org.gnome.desktop.interface", "gtk-theme", "Adwaita"]);
-        Quickshell.execDetached(["gsettings", "set", "org.gnome.desktop.interface", "gtk-theme", "adw-gtk3-dark"]);
+        // force GTK to re-read the css (same trick rice uses). One shell, sequential: two parallel
+        // execDetached race dconf (net value unchanged -> no notify) and can beat the css write,
+        // so the sleep lets the file flush before the final reload.
+        Quickshell.execDetached(["sh", "-c",
+            `gsettings set org.gnome.desktop.interface gtk-theme Adwaita`
+            + ` && sleep 0.3 && gsettings set org.gnome.desktop.interface gtk-theme adw-gtk3-dark`]);
 
         // firefox: textfox config.css — variables from the current scheme
         const accent = scheme.ansi[4] ?? scheme.fg; // blue-ish accent

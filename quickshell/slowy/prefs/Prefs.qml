@@ -21,10 +21,26 @@ PanelWindow {
 
     property int sel: 0
     signal wallRequested // wallpaper is its own screen (wall/Walls), opened by shell.qml
-    readonly property var sections: ["HOME", "DECK", "BAR", "LOOK", "WINDOWS", "DISPLAY", "POWER", "INPUT", "DOCKS", "IDLE", "SHELL", "LAUNCHER", "LOGIN", "KEYBIND"]
+    readonly property var sections: ["HOME", "DECK", "BAR", "LOOK", "WINDOWS", "DISPLAY", "POWER", "INPUT", "DOCKS", "IDLE", "SHELL", "LAUNCHER", "LOGIN", "KEYBIND", "ABOUT"]
     readonly property string moves: "shift ←→ move · ↵ swap · del drop · drag"
     readonly property string rings: "drag round the rings · scroll"
-    readonly property var hints: [moves, moves, moves, "", rings, rings, "↵ or click a mode", rings, "", "drag the marks", "", "", "", "click a chord, then press keys · esc cancel · backspace reset"]
+    readonly property var hints: [moves, moves, moves, "", rings, rings, "↵ or click a mode", rings, "", "drag the marks", "", "", "", "click a chord, then press keys · esc cancel · backspace reset", ""]
+    // distro shown in ABOUT: read from the file, not hardcoded, so a reinstall keeps it true
+    property string distro: ""
+    FileView {
+        path: "/etc/os-release"
+        printErrors: false
+        onLoaded: {
+            const m = String(text()).match(/PRETTY_NAME="?([^"\n]+)"?/);
+            root.distro = m ? m[1] : "unknown";
+        }
+    }
+    // kernel runs beside the distro in ABOUT: uname -r, asked for when the section opens
+    property string kernel: ""
+    Process {
+        id: uname
+        stdout: StdioCollector { onStreamFinished: root.kernel = text.trim() }
+    }
     readonly property var r: Rules.store
 
     // glyphs for home views, deck sections and the bar tray
@@ -228,10 +244,13 @@ PanelWindow {
 
         // sections: the selected one is large with a red dot (while the name is being typed the red is the caret and the dot turns white)
         Column {
+            id: sectionList
             x: 150 - 30 * (1 - root.t)
             anchors.verticalCenter: parent.verticalCenter
             // centered in the space above the hint strip, so the large selected word never slides under it
             anchors.verticalCenterOffset: -hintBar.height / 2
+            // the list grows with every section: shrink it when it would run off the top or under the strip
+            scale: Math.min(1, (stage.height - hintBar.height - 24) / Math.max(1, childrenRect.height))
             spacing: 22
             Repeater {
                 model: root.sections
@@ -738,6 +757,7 @@ PanelWindow {
 
                 BentoCard {
                     title: "scheme"
+                    span: 2 // five pills × 140 seg overflow the half card; full width keeps Pick uncut at any option count
                     Pick {
                         label: ""
                         opts: Theme.schemeNames.map(n => Theme.schemeDisplayNames[n] ?? n)
@@ -1442,6 +1462,45 @@ PanelWindow {
                     Repeater {
                         model: Keybinds.readonlyBinds
                         SettingRow { required property var modelData; label: modelData.label; hint: modelData.reason }
+                    }
+                }
+            }
+        }
+
+        // ---- ABOUT: the last section. What this config is, where it lives, who made it, what it runs on ----
+        Page {
+            k: 14
+            caption: "about · slowy"
+            onVisibleChanged: if (visible) uname.exec(["uname", "-r"])
+
+            // the mark on its own, no card, no border
+            Item {
+                width: parent.width
+                height: 180
+                Image {
+                    anchors.centerIn: parent
+                    width: 170; height: 170
+                    source: "../assets/warga_slowy_logo.svg"
+                    sourceSize: Qt.size(170, 170)
+                    fillMode: Image.PreserveAspectFit
+                    smooth: true
+                }
+            }
+            BentoCard {
+                title: "config"
+                span: 2
+                SettingRow { label: "name"; Lb { text: root.meta.name || "slowy" } }
+                SettingRow {
+                    label: "repository"
+                    Lb { width: parent.width; text: "https://github.com/WargaSlowy/slowy-env"; wrapMode: Text.WordWrap }
+                }
+                SettingRow { label: "author"; Lb { text: "arfy slowy" } }
+                SettingRow {
+                    label: "distro"
+                    Lb {
+                        width: parent.width
+                        text: root.distro ? root.distro + (root.kernel ? " · " + root.kernel : "") : "reading /etc/os-release…"
+                        wrapMode: Text.WordWrap
                     }
                 }
             }

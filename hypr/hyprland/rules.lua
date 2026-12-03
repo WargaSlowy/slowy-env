@@ -133,3 +133,5 @@ hl.layer_rule({ match = { namespace = "demonshot-.*" }, no_anim = true })
 -- the power menu has no animation of its own: soft fade
 hl.layer_rule({ match = { namespace = "glyph-power" }, animation = "fade" })
 hl.layer_rule({ match = { namespace = "glyph-(launcher|edge|island|buds|quick|home|bar|caffeine|shot|clip|charms|vpn|deck|prefs|hot|cal|wall|back)" }, no_anim = true })
+-- slowy: the launcher reveals itself out of the bezel in QML; the compositor fade/slide on the surface fights it
+hl.layer_rule({ match = { namespace = "slowy-launcher" }, no_anim = true })

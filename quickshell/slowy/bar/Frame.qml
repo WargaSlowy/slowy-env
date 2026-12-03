@@ -29,7 +29,7 @@ PanelWindow {
             height: root.deckOpen ? (root.deckAtTop ? Math.min(root.height, panel.y * Theme.s + panel.height * Theme.s + 20) : root.height - Math.max(0, panel.y * Theme.s - 20)) : 0
         }
         Region {
-            x: 0
+            x: root.vert ? Math.max(0, root.width - (root.lW * root.lt + 20)) : 0
             y: Math.max(0, root.lTop - 20)
             width: root.launcherOpen ? Math.min(root.width, root.lW * root.lt + 20) : 0
             height: root.launcherOpen ? Math.min(root.height, root.lH + 40) : 0
@@ -62,9 +62,9 @@ PanelWindow {
     property real lt: launcherOpen ? 1 : 0
     Behavior on lt { NumberAnimation { duration: Theme.t; easing.type: Easing.OutCubic } }
     readonly property real lW: 560 * Theme.s
-    readonly property real lTop: root.top
-    readonly property real lBot: root.bottomBar ? root.height - root.barH : root.height - root.b
-    readonly property real lH: Math.max(0, lBot - lTop)
+    readonly property real lH: Math.min(720 * Theme.s, root.height - 160 * Theme.s) // the launcher's card height
+    readonly property real lTop: (root.height - lH) / 2 // the card is vertically centred, still hanging off the left edge
+    readonly property real lBot: lTop + lH
     readonly property real lR: 24 * Theme.s
 
     Binding { target: Sys; property: "deckOpen"; value: root.deckOpen }
@@ -99,6 +99,8 @@ PanelWindow {
 
         Shape {
             anchors.fill: parent
+            // vertical bar: the path above is built launcher-left, then flipped so it emerges from the right
+            transform: Scale { xScale: root.vert ? -1 : 1; origin: Qt.point(root.width / 2, 0) }
             preferredRendererType: Shape.CurveRenderer
 
             ShapePath {
@@ -111,7 +113,10 @@ PanelWindow {
                     path: {
                         const w = root.width, h = root.height;
                         const b = root.b, r = root.r, top = root.top;
-                        const left = root.vert ? root.leftW : b;
+                        // built as if the launcher hung off the left edge; when the bar is vertical the whole
+                        // shape is flipped horizontally below, so the pre-mirror right edge sits at w - leftW
+                        const left = b;
+                        const ri = root.vert ? w - root.leftW : w - b;
                         const ir = Math.max(0, r - b);
                         const or_ = r;
                         const bot = root.bottomBar ? h - root.barH : h - b;
@@ -126,8 +131,8 @@ PanelWindow {
                             p += ` L ${dr - drr} ${dbot} Q ${dr} ${dbot} ${dr} ${dbot - drr}`;
                             p += ` L ${dr} ${top + drr} Q ${dr} ${top} ${dr + drr} ${top}`;
                         }
-                        p += ` L ${w - b - ir} ${top} Q ${w - b} ${top} ${w - b} ${top + ir}`;
-                        p += ` L ${w - b} ${bot - ir} Q ${w - b} ${bot} ${w - b - ir} ${bot}`;
+                        p += ` L ${ri - ir} ${top} Q ${ri} ${top} ${ri} ${top + ir}`;
+                        p += ` L ${ri} ${bot - ir} Q ${ri} ${bot} ${ri - ir} ${bot}`;
                         if (!root.deckAtTop && root.dt > 0.01 && dr > dl + 2) {
                             p += ` L ${dr + drr} ${bot} Q ${dr} ${bot} ${dr} ${bot - drr}`;
                             p += ` L ${dr} ${dt + drr} Q ${dr} ${dt} ${dr - drr} ${dt}`;
@@ -138,10 +143,9 @@ PanelWindow {
                         if (root.lt > 0.01 && root.lW > 2) {
                             const lr = Math.min(root.lR, root.lW / 2, root.lH / 2);
                             const ll = left + root.lW * root.lt;
-                            p += ` L ${left} ${root.lBot - lr} Q ${left} ${root.lBot} ${left + lr} ${root.lBot}`;
-                            p += ` L ${ll - lr} ${root.lBot} Q ${ll} ${root.lBot} ${ll} ${root.lBot - lr}`;
+                            p += ` L ${left} ${root.lBot} L ${ll - lr} ${root.lBot} Q ${ll} ${root.lBot} ${ll} ${root.lBot - lr}`;
                             p += ` L ${ll} ${root.lTop + lr} Q ${ll} ${root.lTop} ${ll - lr} ${root.lTop}`;
-                            p += ` L ${left + lr} ${root.lTop} Q ${left} ${root.lTop} ${left} ${root.lTop - lr}`;
+                            p += ` L ${left} ${root.lTop}`;
                         }
                         p += ` L ${left} ${top + ir} Q ${left} ${top} ${left + ir} ${top} Z`;
                         return p;
@@ -159,7 +163,10 @@ PanelWindow {
                     path: {
                         const w = root.width, h = root.height;
                         const b = root.b, r = root.r, top = root.top;
-                        const left = root.vert ? root.leftW : b;
+                        // built as if the launcher hung off the left edge; when the bar is vertical the whole
+                        // shape is flipped horizontally below, so the pre-mirror right edge sits at w - leftW
+                        const left = b;
+                        const ri = root.vert ? w - root.leftW : w - b;
                         const ir = Math.max(0, r - b);
                         const bot = root.bottomBar ? h - root.barH : h - b;
                         const dl = root.deckLeft, dr = root.deckRight, dt = root.deckTop;
@@ -172,8 +179,8 @@ PanelWindow {
                             p += ` L ${dr - drr} ${dbot} Q ${dr} ${dbot} ${dr} ${dbot - drr}`;
                             p += ` L ${dr} ${top + drr} Q ${dr} ${top} ${dr + drr} ${top}`;
                         }
-                        p += ` L ${w - b - ir} ${top} Q ${w - b} ${top} ${w - b} ${top + ir}`;
-                        p += ` L ${w - b} ${bot - ir} Q ${w - b} ${bot} ${w - b - ir} ${bot}`;
+                        p += ` L ${ri - ir} ${top} Q ${ri} ${top} ${ri} ${top + ir}`;
+                        p += ` L ${ri} ${bot - ir} Q ${ri} ${bot} ${ri - ir} ${bot}`;
                         if (!root.deckAtTop && root.dt > 0.01 && dr > dl + 2) {
                             p += ` L ${dr + drr} ${bot} Q ${dr} ${bot} ${dr} ${bot - drr}`;
                             p += ` L ${dr} ${dt + drr} Q ${dr} ${dt} ${dr - drr} ${dt}`;
@@ -184,10 +191,9 @@ PanelWindow {
                         if (root.lt > 0.01 && root.lW > 2) {
                             const lr = Math.min(root.lR, root.lW / 2, root.lH / 2);
                             const ll = left + root.lW * root.lt;
-                            p += ` L ${left} ${root.lBot - lr} Q ${left} ${root.lBot} ${left + lr} ${root.lBot}`;
-                            p += ` L ${ll - lr} ${root.lBot} Q ${ll} ${root.lBot} ${ll} ${root.lBot - lr}`;
+                            p += ` L ${left} ${root.lBot} L ${ll - lr} ${root.lBot} Q ${ll} ${root.lBot} ${ll} ${root.lBot - lr}`;
                             p += ` L ${ll} ${root.lTop + lr} Q ${ll} ${root.lTop} ${ll - lr} ${root.lTop}`;
-                            p += ` L ${left + lr} ${root.lTop} Q ${left} ${root.lTop} ${left} ${root.lTop - lr}`;
+                            p += ` L ${left} ${root.lTop}`;
                         }
                         p += ` L ${left} ${top + ir} Q ${left} ${top} ${left + ir} ${top} Z`;
                         return p;

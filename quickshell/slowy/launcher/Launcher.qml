@@ -8,7 +8,9 @@ import qs.components
 
 // launcher: tap Super or Super+Space. An 860 panel in the center; the screen dims to 74%. Search pill with a red caret,
 // modes as chips (Tab): apps / run / windows / calc. With no query: "recent" and all applications in a grid of 6, with an alphabet on the right.
-// Appears like Charms and Clip: rises by 24 and fades. Icons are monochrome glyphs in circles; unknown ones use the icon itself in dots; the selected one is a white circle
+// The centre panel rises by 24 and fades; classic slides out of the left bezel the way the deck slides out of its edge (the frame's hole keeps pace).
+// With a vertical bar the left edge is taken, so classic comes out of the right bezel instead (`mirror` flips the panel, its edge strip and the frame's hole).
+// Icons are monochrome glyphs in circles; unknown ones use the icon itself in dots; the selected one is a white circle
 PanelWindow {
     id: root
 
@@ -18,8 +20,15 @@ PanelWindow {
     readonly property string query: root.ui === "visual" ? (vinput?.text ?? "") : input.text
     readonly property string ui: Theme.state.launcherStyle === "visual" ? "visual" : "classic"
     readonly property bool isClassic: ui === "classic"
-    readonly property bool barAtTop: Theme.state.barOrient !== "vertical" && Theme.state.barY === "top"
-    readonly property bool barAtBottom: Theme.state.barOrient !== "vertical" && Theme.state.barY === "bottom"
+    // the frame's inner edge in design px: classic sits inside it the way the deck sits inside its own edge
+    readonly property bool vertBar: Theme.state.barOrient === "vertical"
+    readonly property real bezelL: vertBar ? 48 : 8
+    // classic is a card shorter than the screen, vertically centred on it
+    readonly property real panelH: Math.min(720, stage.height - 160)
+    readonly property real bezelT: (stage.height - panelH) / 2
+    readonly property real bezelR: 8
+    // a vertical bar owns the left edge, so classic comes out of the right edge instead
+    readonly property bool mirror: isClassic && vertBar
     readonly property int cols: 1
     readonly property int panelW: ui === "visual" ? 980 : 560
     readonly property string wallUrl: {
@@ -194,25 +203,42 @@ PanelWindow {
     Stage {
         id: stage
 
+        // classic: the panel waits at the bezel and the frame's hole uncovers it left to right,
+        // so the content comes out from behind the bezel line (lt on the frame shares Theme.t + OutCubic)
+        Item {
+            id: reveal
+            // mirror: anchored to the right bezel, the clip grows leftward while the panel stays put
+            x: root.isClassic ? (root.mirror ? stage.width - root.bezelR - root.panelW * root.t : root.bezelL) : 0
+            y: root.isClassic ? root.bezelT : 0
+            width: root.isClassic ? root.panelW * root.t : stage.width
+            height: root.isClassic ? root.panelH : stage.height
+            clip: root.isClassic
+
         Rectangle {
             id: panel
-            x: root.isClassic ? 0 : (stage.width - width) / 2
+            x: root.isClassic ? (root.mirror ? root.panelW * (root.t - 1) : 0) : (stage.width - width) / 2
             y: root.ui === "visual"
                 ? (stage.height - height) / 2 + 24 * (1 - root.t)
-                : root.isClassic
-                    ? (root.barAtBottom
-                        ? stage.height - 44 - root.t * height
-                        : 44 - (1 - root.t) * height)
-                    : 140 + 24 * (1 - root.t)
+                : root.isClassic ? 0 : 140 + 24 * (1 - root.t)
             width: root.panelW
-            height: root.ui === "visual" ? Math.min(stage.height - 160, 560) : root.isClassic ? stage.height - 44 : Math.min(stage.height - 280, 30 + 66 + 20 + body.height + 34)
+            height: root.ui === "visual" ? Math.min(stage.height - 160, 560)
+                : root.isClassic ? parent.height
+                : Math.min(stage.height - 280, 30 + 66 + 20 + body.height + 34)
             opacity: root.isClassic ? 1 : root.t
-            radius: root.ui === "visual" ? 20 : root.isClassic ? 0 : 44
+            radius: root.ui === "visual" ? 20 : root.isClassic ? 24 : 44 // classic: matches the frame notch's lR, so the hole's stroke outlines the cut corners
+            // classic: square on the left — the card runs flush into the bezel line instead of a rounded gap
+            topLeftRadius: root.isClassic ? 0 : radius
+            bottomLeftRadius: root.isClassic ? 0 : radius
             color: root.ui === "visual" ? Theme.fade(Theme.bg, 0.88) : Theme.bg
             border { width: root.isClassic ? 0 : 1; color: root.ui === "visual" ? Theme.fade(Theme.fg, 0.10) : Theme.s2 }
             clip: true
             MouseArea { anchors.fill: parent }
-            Rectangle { visible: root.isClassic; anchors { top: parent.top; bottom: parent.bottom; right: parent.right } width: 1; color: Theme.s2 }
+            // the panel's free edge (it faces the screen centre): flips to the left when mirrored
+            Rectangle { visible: root.isClassic; anchors { top: parent.top; bottom: parent.bottom } x: root.mirror ? 0 : parent.width - 1; width: 1; color: Theme.s2 }
+            // top edge: the card is open at the top, so it draws its own line like the deck does
+            Rectangle { visible: root.isClassic; anchors { left: parent.left; right: parent.right; top: parent.top } height: 1; color: Theme.s2 }
+            // bottom edge: the frame's stroke sits below open windows, so the card outlines itself here
+            Rectangle { visible: root.isClassic; anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 1; color: Theme.s2 }
 
             // search: pill, red caret, mode chips
             Rectangle {
@@ -295,7 +321,7 @@ PanelWindow {
             Flickable {
                 id: flick
                 visible: root.ui !== "visual"
-                anchors { left: parent.left; right: parent.right; top: search.bottom; bottom: parent.bottom; topMargin: 16; leftMargin: root.isClassic ? 16 : 34; rightMargin: root.isClassic ? 36 : 34; bottomMargin: root.isClassic ? 16 : 34 }
+                anchors { left: parent.left; right: parent.right; top: search.bottom; bottom: parent.bottom; topMargin: 16; leftMargin: root.isClassic ? (root.mirror ? 36 : 16) : 34; rightMargin: root.isClassic ? (root.mirror ? 16 : 36) : 34; bottomMargin: root.isClassic ? 16 : 34 }
                 contentHeight: body.height
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
@@ -367,8 +393,9 @@ PanelWindow {
             Item {
                 id: alpha
                 visible: root.mode === 0 && !root.query && !!root.allGrid && root.ui !== "visual"
-                anchors { right: parent.right; rightMargin: root.isClassic ? 4 : 12; top: parent.top; topMargin: root.isClassic ? 140 : 130; bottom: parent.bottom; bottomMargin: 20 }
                 width: 32
+                x: root.mirror ? (root.isClassic ? 4 : 12) : parent.width - (root.isClassic ? 4 : 12) - width
+                anchors { top: parent.top; topMargin: root.isClassic ? 140 : 130; bottom: parent.bottom; bottomMargin: 20 }
                 property real mouseY: -1
                 readonly property var letters: [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"]
                 readonly property real step: alphaCol.height / Math.max(1, letters.length)
@@ -398,7 +425,7 @@ PanelWindow {
                                 text: alphaItem.modelData
                                 font { family: Theme.mono; pixelSize: root.isClassic ? 11 : 10 }
                                 color: root.range.includes(alphaItem.modelData) ? Theme.fg : Theme.mute
-                                transformOrigin: Item.Right
+                                transformOrigin: root.mirror ? Item.Left : Item.Right // magnify toward the list, on whichever side it sits
                                 scale: alphaItem.mag
                                 Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
                             }
@@ -581,6 +608,7 @@ PanelWindow {
                 }
             }
         }
+        } // reveal
     }
 
     // letters of all applications whose rows are currently visible: "A-F"

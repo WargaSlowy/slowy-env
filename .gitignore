@@ -1,2 +1,6 @@
 __pycache__/
 *.pyc
+
+# written by Theme.apply() at runtime — scheme output, never committed
+quickshell/slowy/term/gtk-3.0/gtk.css
+quickshell/slowy/term/qtengine.colors
