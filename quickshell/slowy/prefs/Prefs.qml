@@ -37,6 +37,8 @@ PanelWindow {
     })
     // round home widgets, the rest are 40 squares. ponytail: ram/gpu/disk/battery is a guess (rings); Home will decide, then adjust
     readonly property var rounds: ["weather", "cpu", "ram", "gpu", "disk", "battery", "cava"]
+    readonly property real rs: Math.max(0.75, Math.min(1.25, (screen?.width ?? 1920) / 1920))
+    readonly property real rhs: Math.max(0.75, Math.min(1.25, (screen?.height ?? 1080) / 1080))
 
     // ---- opening: its own animation (slowy layers have no_anim in hypr). The section is remembered between openings ----
     property bool shown: false
@@ -228,6 +230,8 @@ PanelWindow {
         Column {
             x: 150 - 30 * (1 - root.t)
             anchors.verticalCenter: parent.verticalCenter
+            // centered in the space above the hint strip, so the large selected word never slides under it
+            anchors.verticalCenterOffset: -hintBar.height / 2
             spacing: 22
             Repeater {
                 model: root.sections
@@ -258,14 +262,21 @@ PanelWindow {
             }
         }
 
-        Row {
-            x: 150
-            anchors { bottom: parent.bottom; bottomMargin: 70 }
-            spacing: 34
-            Lb { text: "↑↓ section" }
-            Lb { text: "tab · ←→ change" }
-            Lb { visible: !!text; text: root.hints[root.sel] }
-            Lb { text: "esc close"; TapHandler { onTapped: root.close() } }
+        Rectangle {
+            id: hintBar
+            anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+            height: Math.max(64, 80 * root.rhs)
+            color: Theme.bg
+            Rectangle { anchors { left: parent.left; right: parent.right; top: parent.top } height: 1; color: Theme.s2 }
+            Row {
+                x: Math.max(40, 150 * root.rs)
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: Math.max(36, 80 * root.rs)
+                Lb { text: "↑↓ section"; px: 11 }
+                Lb { text: "tab · ←→ change"; px: 11 }
+                Lb { visible: !!text; text: root.hints[root.sel]; px: 11 }
+                Lb { text: "esc close"; px: 11; TapHandler { onTapped: root.close() } }
+            }
         }
 
         // ---- HOME: home at 168/220 scale, with the same views. Positions come from widgetSlots; click to select, another click or Enter
@@ -1361,7 +1372,7 @@ PanelWindow {
             id: cap
             property string ident: ""
             property string chord: ""
-            width: 220
+            width: Math.min(320, parent ? parent.width : 320)
             height: 38
             activeFocusOnTab: true
             Keys.onPressed: e => {
@@ -1379,8 +1390,16 @@ PanelWindow {
                 radius: 12
                 color: cap.activeFocus ? Theme.s2 : "transparent"
                 border { width: 1; color: cap.activeFocus ? Theme.red : Theme.s2 }
+                clip: true
             }
-            Lb { anchors.centerIn: parent; text: cap.chord; color: cap.activeFocus ? Theme.fg : Theme.grey; px: 11 }
+            Lb {
+                anchors { left: parent.left; right: parent.right; leftMargin: 12; rightMargin: 20; verticalCenter: parent.verticalCenter }
+                horizontalAlignment: Text.AlignHCenter
+                text: cap.chord
+                color: cap.activeFocus ? Theme.fg : Theme.grey
+                px: 11
+                elide: Text.ElideRight
+            }
             Rectangle {
                 visible: cap.activeFocus
                 anchors { right: parent.right; verticalCenter: parent.verticalCenter; rightMargin: 8 }
@@ -1449,7 +1468,7 @@ PanelWindow {
             id: col
             x: 18; y: 18
             width: parent.width - 36
-            spacing: 10
+            spacing: 28
             Lb { visible: card.title !== ""; text: card.title; color: Theme.grey; px: 11 }
             Flow { id: body; width: parent.width; spacing: 10 }
         }
@@ -1478,7 +1497,7 @@ PanelWindow {
 
             Item {
                 visible: sr.label !== ""
-                width: Math.min(150, parent.width)
+                width: Math.min(180, parent.width)
                 height: Math.max(28, lbl.implicitHeight)
                 Lb {
                     id: lbl
@@ -1493,7 +1512,7 @@ PanelWindow {
 
             Flow {
                 id: body
-                width: sr.label !== "" && parent.width >= 360 ? parent.width - Math.min(150, parent.width) - 10 : parent.width
+                width: sr.label !== "" && parent.width >= 360 ? parent.width - Math.min(180, parent.width) - 10 : parent.width
                 spacing: 10
             }
         }
@@ -1506,6 +1525,7 @@ PanelWindow {
             text: sr.hint
             color: Theme.mute
             px: 10
+            wrapMode: Text.WordWrap
         }
     }
 
@@ -1515,9 +1535,9 @@ PanelWindow {
         property string caption
         x: Math.max(560, Math.min(800, stage.width - 1160))
         width: Math.min(1100, stage.width - x - 40)
-        height: Math.min(content.implicitHeight + 20, stage.height - 120)
+        height: Math.min(content.implicitHeight + 20, stage.height - Math.max(220, 280 * root.rhs))
         anchors.verticalCenter: parent.verticalCenter
-        anchors.verticalCenterOffset: visible ? 0 : 24
+        anchors.verticalCenterOffset: visible ? -Math.max(28, 36 * root.rhs) : 24
         visible: root.sel === k
         opacity: visible ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Theme.t; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.glide } }
@@ -1533,9 +1553,9 @@ PanelWindow {
             Column {
                 id: content
                 width: flick.width - 12
-                spacing: 10
+                spacing: 16
                 bottomPadding: 8
-                Lb { text: pageRoot.caption }
+                Lb { text: pageRoot.caption; bottomPadding: 8 }
             }
         }
 
