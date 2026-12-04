@@ -33,13 +33,6 @@ Singleton {
             ansi: ["#414b50", "#e67e80", "#a7c080", "#dbbc7f", "#7fbbb3", "#d699b6", "#83c092", "#d3c6aa",
                    "#859289", "#e67e80", "#a7c080", "#dbbc7f", "#7fbbb3", "#d699b6", "#83c092", "#d3c6aa"]
         },
-        // cyber brutalism: obsidian/charcoal/graphite stack, neon pink identity, warm gold second, warm white text
-        mei_dark: {
-            bg: "#0D0D0F", s1: "#171417", s2: "#252023", s3: "#554E50",
-            mute: "#837272", grey: "#B5A5A5", fg: "#F3BDB1", ink: "#0D0D0F", red: "#DF4267",
-            ansi: ["#252023", "#DF4267", "#9DBE4F", "#ED9E5B", "#6FB3C9", "#D46FA0", "#7FD8D2", "#F3BDB1",
-                   "#837272", "#ED5476", "#B5D45E", "#F5B77E", "#93CCE0", "#E796BE", "#A8DDE2", "#FFFFFF"]
-        },
         // gruvbox dark: warm charcoal ladder bg0 → bg0_s → bg1 → bg2, olive/amber live, sandy text
         gruvbox_dark: {
             bg: "#282828", s1: "#32302f", s2: "#3c3836", s3: "#504945",
@@ -48,7 +41,7 @@ Singleton {
                    "#928374", "#fb4934", "#b8bb26", "#fabd2f", "#83a598", "#d3869b", "#8ec07c", "#ebdbb2"]
         }
     })
-    readonly property var schemeDisplayNames: ({ everblush: "Everblush", aphelion: "Aphelion", everforest_hard: "Everforest Hard", mei_dark: "Mei Dark", gruvbox_dark: "Gruvbox Dark" })
+    readonly property var schemeDisplayNames: ({ everblush: "Everblush", aphelion: "Aphelion", everforest_hard: "Everforest Hard", gruvbox_dark: "Gruvbox Dark" })
     readonly property var scheme: schemes[st.scheme] ?? schemes.everblush
     readonly property var schemeNames: Object.keys(schemes)
 

@@ -4,7 +4,7 @@ local M = {}
 
 local state = vim.fn.expand "~/.local/state/rice/slowy.json"
 local gen = vim.fn.expand "~/.config/nvim/lua/themes/slowy_generated.lua"
-local applied -- content of the theme last applied: same-name schemes (everforest, mei_dark) differ only here
+local applied -- content of the theme last applied: same-name schemes (everforest, gruvbox_dark) differ only here
 
 local function read_scheme()
   local file = io.open(state, "r")
@@ -32,7 +32,7 @@ function M.current()
 end
 
 -- Content of the generated theme; text is the identity, so identical rewrites (rounding,
--- wallpaper) never reload, and everforest -> mei_dark (same "slowy_generated" name) always does.
+-- wallpaper) never reload, and everforest -> gruvbox_dark (same "slowy_generated" name) always does.
 local function stamp()
   local f = io.open(gen, "r")
   if not f then
