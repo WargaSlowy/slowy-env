@@ -50,7 +50,7 @@ ShellRoot {
             Frame {
                 id: frame
                 screen: s.modelData
-                launcher: launcher
+                launcherWin: launcher
                 visible: Theme.state.barStyle === "slowy"
                 Component.onCompleted: shell.frames.push(frame)
             }

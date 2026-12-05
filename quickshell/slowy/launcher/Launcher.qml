@@ -205,14 +205,22 @@ PanelWindow {
 
         // classic: the panel waits at the bezel and the frame's hole uncovers it left to right,
         // so the content comes out from behind the bezel line (lt on the frame shares Theme.t + OutCubic)
-        Item {
+        // classic: rounded on the leading edge so the frame's notch stroke hugs the cut as it grows;
+        // square against the bezel (mirror comes out of the right edge instead)
+        Rectangle {
             id: reveal
+            color: "transparent"
             // mirror: anchored to the right bezel, the clip grows leftward while the panel stays put
             x: root.isClassic ? (root.mirror ? stage.width - root.bezelR - root.panelW * root.t : root.bezelL) : 0
             y: root.isClassic ? root.bezelT : 0
             width: root.isClassic ? root.panelW * root.t : stage.width
             height: root.isClassic ? root.panelH : stage.height
             clip: root.isClassic
+            radius: root.isClassic ? 24 : 0 // matches the panel radius and the frame notch's lR
+            topLeftRadius: root.mirror ? radius : 0
+            bottomLeftRadius: root.mirror ? radius : 0
+            topRightRadius: root.mirror ? 0 : radius
+            bottomRightRadius: root.mirror ? 0 : radius
 
         Rectangle {
             id: panel

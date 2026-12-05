@@ -57,8 +57,12 @@ PanelWindow {
     readonly property var deckIds: Theme.state.deck.filter(id => Theme.decks.includes(id))
     readonly property int deckH: 232
 
-    property var launcher: null
-    readonly property bool launcherOpen: !!(launcher && launcher.shown && launcher.ui === "classic")
+    // named launcherWin: `launcher: launcher` on the window itself would self-reference
+    // (the property shadows the shell.qml id) and stay null forever.
+    // Screen-gated: one launcher window, so only the frame on its monitor cuts the notch —
+    // otherwise the second monitor shows an empty card-shaped hole
+    property var launcherWin: null
+    readonly property bool launcherOpen: !!(launcherWin && launcherWin.shown && launcherWin.ui === "classic" && launcherWin.screen?.name === root.screen?.name)
     property real lt: launcherOpen ? 1 : 0
     Behavior on lt { NumberAnimation { duration: Theme.t; easing.type: Easing.OutCubic } }
     readonly property real lW: 560 * Theme.s
