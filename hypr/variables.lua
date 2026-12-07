@@ -20,7 +20,7 @@ return {
     lockCmd                    = rice .. " lock", -- lock of the current shell; does not start a second one
 
     -- Apps
-    terminal                   = "kitty -1 -d ~", -- single-instance: new windows from the live process, ~40 ms instead of ~400
+    terminal                   = "kitty -1 -d " .. os.getenv("HOME"), -- single-instance: new windows from the live process, ~40 ms instead of ~400
     browser                    = "helium",
     fileExplorer               = "thunar",
     audioSettings              = "pavucontrol",

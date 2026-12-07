@@ -133,11 +133,11 @@ PanelWindow {
                                 readonly property bool on: root.active === n
                                 readonly property bool nums: Theme.state.barWs === "number"
                                 anchors.verticalCenter: parent.verticalCenter
-                                width: nums ? (on ? 42 : 22) : (on ? 44 : 12)
-                                height: nums ? 22 : 12
+                                width: nums ? (on ? 42 : 22) : (on ? 54 : 16)
+                                height: nums ? 22 : 16
                                 Rectangle {
                                     anchors.fill: parent
-                                    radius: wsH.nums ? 11 : 6
+                                    radius: wsH.nums ? 11 : 8
                                     color: wsH.nums ? (wsH.on ? Theme.fade(Theme.fg, 0.22) : Theme.fade(Theme.fg, wsH.occ ? 0.12 : 0.06))
                                                     : (wsH.on ? Theme.fg : wsH.occ ? Theme.fade(Theme.fg, 0.55) : Theme.fade(Theme.fg, 0.2))
                                     Behavior on color { ColorAnimation { duration: Theme.t } }
