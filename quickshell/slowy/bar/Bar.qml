@@ -39,19 +39,6 @@ PanelWindow {
     readonly property var bat: UPower.displayDevice
     readonly property var wifi: Networking.devices.values.find(d => d.type === DeviceType.Wifi) ?? null
     readonly property var net: wifi?.networks.values.find(n => n.connected) ?? null
-    property int pkgCount: 0
-
-    Process {
-        id: pkgProc
-        command: ["sh", "-c", "checkupdates 2>/dev/null || true"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const t = text.trim();
-                root.pkgCount = t ? t.split("\n").filter(l => l.length > 0).length : 0;
-            }
-        }
-    }
-    Timer { interval: 1800000; running: true; repeat: true; triggeredOnStart: true; onTriggered: pkgProc.running = true }
 
     function go(ws) { Hyprland.dispatch(`hl.dsp.focus({ workspace = "${ws}" })`); }
 
@@ -65,7 +52,8 @@ PanelWindow {
     }
     property var pinnedApps: []
     Timer {
-        interval: 300
+        // ponytail: 2s poll, enough for prefs/app-list changes; switch to DesktopEntries.valuesChanged + onVdxAppIdsChanged if it ever feels laggy
+        interval: 2000
         running: true
         repeat: true
         onTriggered: {
@@ -516,7 +504,7 @@ PanelWindow {
         Item {
             implicitWidth: root.vert ? 26 : pp.implicitWidth + 8
             implicitHeight: root.vert ? 26 : pp.implicitHeight
-            Icon { visible: root.vert; anchors.centerIn: parent; text: "\u{F03D7}"; font.pixelSize: 16; color: root.pkgCount > 0 ? "#c47fd5" : "#8ccf7e" }
+            Icon { visible: root.vert; anchors.centerIn: parent; text: "\u{F03D7}"; font.pixelSize: 16; color: Sys.pkgCount > 0 ? "#c47fd5" : "#8ccf7e" }
             Rectangle {
                 id: pp
                 visible: !root.vert
@@ -530,7 +518,7 @@ PanelWindow {
                     id: pkgIconSeg
                     anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
                     width: 26; radius: 13; topRightRadius: 0; bottomRightRadius: 0
-                    color: root.pkgCount > 0 ? "#c47fd5" : "#8ccf7e"
+                    color: Sys.pkgCount > 0 ? "#c47fd5" : "#8ccf7e"
                     Icon { anchors.centerIn: parent; text: "\u{F03D7}"; font.pixelSize: 13; color: Theme.ink }
                 }
                 Lb {
@@ -538,7 +526,7 @@ PanelWindow {
                     anchors { left: pkgIconSeg.right; leftMargin: 8; right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
                     family: Theme.state.barFont
                     px: 11
-                    text: root.pkgCount > 0 ? String(root.pkgCount) + " upd" : "✓"
+                    text: Sys.pkgCount > 0 ? String(Sys.pkgCount) + " upd" : "✓"
                     elide: Text.ElideRight
                 }
             }

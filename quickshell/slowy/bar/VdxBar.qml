@@ -93,7 +93,8 @@ PanelWindow {
     property var vdxApps: []
     Timer {
         id: vdxAppsTimer
-        interval: 300
+        // ponytail: 2s poll, same as bar/Bar.qml; see there for the event-driven upgrade
+        interval: 2000
         running: true
         repeat: true
         property bool logged: false

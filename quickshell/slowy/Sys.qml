@@ -42,6 +42,20 @@ Singleton {
     function setBri(v) { Backlight.set(v); }
     Binding { target: Backlight; property: "steps"; value: Theme.state.briSteps }
 
+    // ---- updates: checkupdates once per half hour, one service for every bar instance ----
+    property int pkgCount: 0
+    Process {
+        id: pkgProc
+        command: ["sh", "-c", "checkupdates 2>/dev/null || true"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const t = text.trim();
+                root.pkgCount = t ? t.split("\n").filter(l => l.length > 0).length : 0;
+            }
+        }
+    }
+    Timer { interval: 1800000; running: true; repeat: true; triggeredOnStart: true; onTriggered: pkgProc.running = true }
+
     // ---- layout: at startup the main keyboard from hyprctl, then the activelayout event ----
     property string kbd: ""
     Process {

@@ -27,17 +27,99 @@ ShellRoot {
 
     Launcher { id: launcher }
     Quick { id: quick; onPowerRequested: power.open(); onSettingsRequested: prefs.open() }
-    Power { id: power }
-    Prefs { id: prefs; onWallRequested: walls.open() }
     Slowy { id: slowy }
     Buds {}
-    Clip { id: clip }
-    Charms { id: charms }
     Shot { id: shot }
-    Vpn { id: vpn }
-    Walls { id: walls }
-    KeyHelp { id: keyhelp }
     Notif {}
+
+    // P1 lazy panels: heavy panels live behind a Loader whose id keeps the old API (open/close/toggle), so every
+    // call site stays as it was. Created on first open, destroyed after the close animation lands (t === 0 /
+    // visible === false): a closed panel then costs 0 instead of its whole QML tree
+    Loader {
+        id: power
+        active: false
+        function open() { if (active) item.open(); else active = true; }
+        function close() { if (active) item.close(); }
+        function toggle() { if (!active) active = true; else item.visible ? item.close() : item.open(); }
+        sourceComponent: Power {
+            property bool ready: false
+            Component.onCompleted: { open(); ready = true; }
+            onVisibleChanged: if (ready && !visible) power.active = false
+        }
+    }
+    Loader {
+        id: prefs
+        active: false
+        function open() { if (active) item.open(); else active = true; }
+        function close() { if (active) item.close(); }
+        function toggle() { if (!active) active = true; else item.shown ? item.close() : item.open(); }
+        sourceComponent: Prefs {
+            property bool ready: false
+            Component.onCompleted: { open(); ready = true; }
+            onTChanged: if (ready && !shown && t === 0) prefs.active = false
+            onWallRequested: walls.open()
+        }
+    }
+    Loader {
+        id: clip
+        active: false
+        function open() { if (active) item.open(); else active = true; }
+        function close() { if (active) item.close(); }
+        function toggle() { if (!active) active = true; else item.shown ? item.close() : item.open(); }
+        sourceComponent: Clip {
+            property bool ready: false
+            Component.onCompleted: { open(); ready = true; }
+            onTChanged: if (ready && !shown && t === 0) clip.active = false
+        }
+    }
+    Loader {
+        id: charms
+        active: false
+        function open() { if (active) item.open(); else active = true; }
+        function close() { if (active) item.close(); }
+        function toggle() { if (!active) active = true; else item.shown ? item.close() : item.open(); }
+        sourceComponent: Charms {
+            property bool ready: false
+            Component.onCompleted: { open(); ready = true; }
+            onTChanged: if (ready && !shown && t === 0) charms.active = false
+        }
+    }
+    Loader {
+        id: vpn
+        active: false
+        function open() { if (active) item.open(); else active = true; }
+        function close() { if (active) item.close(); }
+        function toggle() { if (!active) active = true; else item.shown ? item.close() : item.open(); }
+        sourceComponent: Vpn {
+            property bool ready: false
+            Component.onCompleted: { open(); ready = true; }
+            onTChanged: if (ready && !shown && t === 0) vpn.active = false
+        }
+    }
+    Loader {
+        id: walls
+        active: false
+        function open() { if (active) item.open(); else active = true; }
+        function close() { if (active) item.close(); }
+        function toggle() { if (!active) active = true; else item.shown ? item.close() : item.open(); }
+        sourceComponent: Walls {
+            property bool ready: false
+            Component.onCompleted: { open(); ready = true; }
+            onTChanged: if (ready && !shown && t === 0) walls.active = false
+        }
+    }
+    Loader {
+        id: keyhelp
+        active: false
+        function open() { if (active) item.visible = true; else active = true; }
+        function close() { if (active) item.close(); }
+        function toggle() { if (!active) active = true; else item.toggle(); }
+        sourceComponent: KeyHelp {
+            property bool ready: false
+            Component.onCompleted: { visible = true; ready = true; }
+            onVisibleChanged: if (ready && !visible) keyhelp.active = false
+        }
+    }
 
     Variants {
         model: Quickshell.screens
@@ -54,18 +136,28 @@ ShellRoot {
                 visible: Theme.state.barStyle === "slowy"
                 Component.onCompleted: shell.frames.push(frame)
             }
-            Bar {
-                screen: s.modelData
-                visible: Theme.state.barStyle === "slowy"
-                onMarkClicked: launcher.toggle()
-                onTrayClicked: quick.toggle()
-                onPowerClicked: power.visible ? power.close() : power.open()
-                onWifiClicked: { quick.peeked = false; quick.open = true; quick.pick = "wifi"; }
+            // bars are gated by Loader, not visible: a hidden bar still costs its whole QML tree and timers
+            Loader {
+                active: Theme.state.barStyle === "slowy"
+                sourceComponent: Component {
+                    Bar {
+                        screen: s.modelData
+                        onMarkClicked: launcher.toggle()
+                        onTrayClicked: quick.toggle()
+                        onPowerClicked: power.toggle()
+                        onWifiClicked: { quick.peeked = false; quick.open = true; quick.pick = "wifi"; }
+                    }
+                }
             }
-            VdxBar {
-                screen: s.modelData
-                onTrayClicked: quick.toggle()
-                onPowerClicked: power.visible ? power.close() : power.open()
+            Loader {
+                active: Theme.state.barStyle === "vdx"
+                sourceComponent: Component {
+                    VdxBar {
+                        screen: s.modelData
+                        onTrayClicked: quick.toggle()
+                        onPowerClicked: power.toggle()
+                    }
+                }
             }
         }
     }
@@ -138,7 +230,7 @@ ShellRoot {
     Shortcut { name: "quick"; description: "quick settings"; onPressed: quick.toggle() }
     Shortcut { name: "ward"; description: "quick settings"; onPressed: quick.toggle() } // Super+N in demonshot uses the same toggles
     Shortcut { name: "settings"; description: "settings"; onPressed: prefs.toggle() }
-    Shortcut { name: "power"; description: "power menu"; onPressed: power.visible ? power.close() : power.open() }
+    Shortcut { name: "power"; description: "power menu"; onPressed: power.toggle() }
     Shortcut { name: "shot"; description: "screenshot"; onPressed: shot.open() }
     Shortcut { name: "pact"; description: "vpn: clash verge"; onPressed: vpn.toggle() }
     Shortcut { name: "clip"; description: "clipboard"; onPressed: clip.toggle() }
